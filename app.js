@@ -112,12 +112,26 @@ function loadNormalizedQuestions() {
       : (typeof item.id === "number" ? item.id : index + 1);
     const uid = typeof item.id === "string" ? item.id : `${source}-${itexamNumber}`;
 
+    let extraLeft = Array.isArray(item.extraLeft) ? item.extraLeft.filter(Boolean) : [];
+    let extraChoices = [];
+    if (Array.isArray(item.extraChoices)) {
+      item.extraChoices.forEach(ec => {
+        if (ec && typeof ec === "object" && typeof ec.left === "string") {
+          extraLeft.push(ec.left);
+        } else if (typeof ec === "string" && ec.trim() !== "") {
+          extraChoices.push(ec);
+        }
+      });
+    }
+
     byUid.set(uid, {
       ...item,
       id: uid,
       source,
       itexamNumber,
       chapter: Number(item.chapter) || 1,
+      extraLeft,
+      extraChoices,
       categories: detectQuestionCategories(item),
       explanation_cs: item.explanation_cs || item.explanation || "",
       explanation_en: item.explanation_en || item.explanation || ""
@@ -241,6 +255,16 @@ function getExplanationText(q) {
 function formatItExamBadge(q) {
   const srcName = q.source === "practice" ? "Practice" : "Final";
   return `ITExamAnswers: ${srcName} #${q.itexamNumber}`;
+}
+
+function getMatchingLeftItems(q) {
+  if (Array.isArray(q.leftItems) && q.leftItems.length > 0) {
+    return q.leftItems;
+  }
+  return [
+    ...(q.pairs || []).map(pair => ({ text: pair.left, expectedRight: pair.right })),
+    ...(q.extraLeft || []).map(text => ({ text, expectedRight: null }))
+  ];
 }
 
 // =========================================================================
@@ -536,9 +560,67 @@ function applyAppConfig() {
   document.getElementById('app-footer').textContent = APP_CONFIG.footerText;
 }
 
+function configureStudySearchInput() {
+  const searchInput = document.getElementById('study-search-input');
+  if (!searchInput) return;
+  // 16px zabrání automatickému přiblížení (auto-zoomu) na iOS Safari při klepnutí do pole
+  searchInput.style.fontSize = '16px';
+  searchInput.setAttribute('inputmode', 'search');
+  searchInput.setAttribute('enterkeyhint', 'search');
+  searchInput.setAttribute('autocomplete', 'off');
+  searchInput.setAttribute('autocorrect', 'off');
+  searchInput.setAttribute('autocapitalize', 'off');
+  searchInput.setAttribute('spellcheck', 'false');
+}
+
+function setStudyFormIsolation(isStudyActive) {
+  const studyView = document.getElementById('view-study-sheet');
+  document.querySelectorAll('input, select, textarea').forEach(el => {
+    if (studyView && studyView.contains(el)) return;
+    if (isStudyActive) {
+      if (!el.disabled) {
+        el.dataset.studyTempDisabled = 'true';
+        el.disabled = true;
+      }
+    } else if (el.dataset.studyTempDisabled === 'true') {
+      el.disabled = false;
+      delete el.dataset.studyTempDisabled;
+    }
+  });
+}
+
+function syncStudySearchBarViewport() {
+  const container = document.getElementById('study-search-bar-container');
+  const studyVisible = !document.getElementById('view-study-sheet')?.classList.contains('hidden');
+  if (!container || !studyVisible) return;
+
+  if (!document.body.classList.contains('mobile-search-focused')) {
+    container.style.top = '';
+    return;
+  }
+
+  const vv = window.visualViewport;
+  if (vv) {
+    const topOffset = Math.max(0, Math.round(vv.offsetTop));
+    container.style.top = `${topOffset}px`;
+  } else {
+    container.style.top = '0px';
+  }
+}
+
+if (window.visualViewport) {
+  window.visualViewport.addEventListener('resize', syncStudySearchBarViewport, { passive: true });
+  window.visualViewport.addEventListener('scroll', syncStudySearchBarViewport, { passive: true });
+}
+
 function updateHeaderOffsetVar() {
   const header = document.getElementById('main-header');
   if (!header) return;
+
+  if (document.body.classList.contains('mobile-search-focused')) {
+    document.documentElement.style.setProperty('--header-offset', '0px');
+    return;
+  }
 
   if (!state.isStudyHeaderCollapsed) {
     const h = header.offsetHeight;
@@ -557,6 +639,7 @@ function init() {
   } catch (_) {}
 
   applyAppConfig();
+  configureStudySearchInput();
 
   const chkAuto = document.getElementById('chk-auto-advance');
   if (chkAuto) chkAuto.checked = state.settings.autoAdvanceCorrect;
@@ -652,6 +735,7 @@ function shuffleArray(arr) {
 function shuffleQuestionAnswers(q) {
   const cloned = {
     ...q,
+    extraLeft: q.extraLeft ? [...q.extraLeft] : [],
     extraChoices: q.extraChoices ? [...q.extraChoices] : []
   };
 
@@ -671,6 +755,10 @@ function shuffleQuestionAnswers(q) {
       .filter(idx => idx !== -1);
   } else if (q.type === 'matching') {
     cloned.pairs = shuffleArray(q.pairs.map(pair => ({ ...pair })));
+    cloned.leftItems = shuffleArray([
+      ...cloned.pairs.map(pair => ({ text: pair.left, expectedRight: pair.right })),
+      ...cloned.extraLeft.map(text => ({ text, expectedRight: null }))
+    ]);
     cloned.choiceOrder = shuffleArray(
       Array.from(new Set([
         ...cloned.pairs.map(p => p.right),
@@ -817,6 +905,8 @@ function startStudySheetMode() {
   document.getElementById('btn-home-top').classList.remove('hidden');
   document.getElementById('study-explanation-toggle-wrapper')?.classList.remove('hidden');
 
+  configureStudySearchInput();
+  setStudyFormIsolation(true);
   updateStudyExplanationSwitchUI();
 
   const searchInput = document.getElementById('study-search-input');
@@ -824,24 +914,31 @@ function startStudySheetMode() {
   document.getElementById('btn-clear-search').classList.add('hidden');
   restoreStudySearchBarOpacity();
 
+  const container = document.getElementById('study-search-bar-container');
+  if (container) container.style.top = '';
+
   updateHeaderOffsetVar();
   renderStudySheet('');
-  setTimeout(() => searchInput.focus(), 50);
 }
 
 function handleStudySearchFocus(isFocused) {
   if (isFocused) {
     restoreStudySearchBarOpacity();
     document.body.classList.add('mobile-search-focused');
+    updateHeaderOffsetVar();
+    syncStudySearchBarViewport();
+    requestAnimationFrame(syncStudySearchBarViewport);
+    setTimeout(syncStudySearchBarViewport, 180);
   } else {
     setTimeout(() => {
       if (document.activeElement !== document.getElementById('study-search-input')) {
         document.body.classList.remove('mobile-search-focused');
+        const container = document.getElementById('study-search-bar-container');
+        if (container) container.style.top = '';
         updateHeaderOffsetVar();
       }
     }, 120);
   }
-  updateHeaderOffsetVar();
 }
 
 function clearStudySearch() {
@@ -849,7 +946,7 @@ function clearStudySearch() {
   searchInput.value = '';
   restoreStudySearchBarOpacity();
   filterStudySheet('');
-  searchInput.focus();
+  searchInput.focus({ preventScroll: true });
 }
 
 function filterStudySheet(query) {
@@ -863,6 +960,7 @@ function filterStudySheet(query) {
     clearBtn.classList.add('hidden');
   }
   renderStudySheet(query);
+  syncStudySearchBarViewport();
 }
 
 function highlightMatch(text, rawQuery) {
@@ -913,7 +1011,8 @@ function renderStudySheet(query) {
     if (q.type === 'single' || q.type === 'multiple') {
       answersStr = q.correct.map(cIdx => q.options[cIdx]).join(' ').toLowerCase();
     } else if (q.type === 'matching') {
-      answersStr = q.pairs.map(p => `${p.left} ${p.right}`).join(' ').toLowerCase();
+      const extraLeftStr = Array.isArray(q.extraLeft) ? q.extraLeft.join(' ') : '';
+      answersStr = `${q.pairs.map(p => `${p.left} ${p.right}`).join(' ')} ${extraLeftStr}`.toLowerCase();
     }
 
     return (
@@ -928,7 +1027,7 @@ function renderStudySheet(query) {
 
   if (filtered.length === 0) {
     listEl.innerHTML = `
-      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-8 text-center space-y-3">
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 text-center space-y-3">
         <div class="text-slate-400 text-sm sm:text-base font-semibold">Žádná otázka neodpovídá hledanému výrazu „${escapeHtml(query)}“.</div>
         <button onclick="clearStudySearch()" class="px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs sm:text-sm font-semibold transition cursor-pointer">
           Vymazat vyhledávání
@@ -945,56 +1044,61 @@ function renderStudySheet(query) {
   filtered.forEach(q => {
     const chapterLabel = CHAPTER_NAMES[q.chapter] || `Modul ${q.chapter}`;
     const card = document.createElement('article');
-    card.className = 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-6 shadow-sm space-y-3.5';
+    card.className = 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 sm:p-4 shadow-sm space-y-2';
 
     const exhibitHtml = buildExhibitMarkup(q, 'study-exhibit');
 
     let correctAnswersHtml = '';
     if (q.type === 'single' || q.type === 'multiple') {
       correctAnswersHtml = `
-        <div class="space-y-1.5">
+        <div class="space-y-1 pt-0.5">
           <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
             ${q.correct.length > 1 ? `Správné odpovědi (${q.correct.length}):` : 'Správná odpověď:'}
           </div>
-          <ul class="space-y-1.5">
+          <ul class="space-y-1">
             ${q.correct.map(cIdx => {
               const optImg = Array.isArray(q.optionImages) && q.optionImages[cIdx]
                 ? `<img src="${escapeHtml(q.optionImages[cIdx])}" alt="${escapeHtml(q.options[cIdx])}" class="max-h-20 rounded-lg border border-slate-300 dark:border-slate-700 bg-white p-1 cursor-zoom-in" />`
                 : '';
-              return `
-                <li class="flex items-center gap-2.5 p-2.5 sm:p-3 rounded-xl border border-emerald-500/40 bg-emerald-500/10 text-emerald-950 dark:text-emerald-100 text-sm font-medium">
-                  <span class="shrink-0 text-emerald-500 font-bold">✓</span>
-                  ${optImg}
-                  <span class="whitespace-pre-line">${highlightMatch(q.options[cIdx], query)}</span>
-                </li>
-              `;
+              return `<li class="flex items-center gap-2 px-3 py-2 rounded-xl border border-emerald-500/40 bg-emerald-500/10 text-emerald-950 dark:text-emerald-100 text-xs sm:text-sm font-medium leading-snug"><span class="shrink-0 text-emerald-500 font-bold">✓</span>${optImg}<span class="whitespace-pre-line">${highlightMatch(String(q.options[cIdx]).trim(), query)}</span></li>`;
             }).join('')}
           </ul>
         </div>
       `;
     } else if (q.type === 'matching') {
       correctAnswersHtml = `
-        <div class="space-y-1.5">
+        <div class="space-y-1 pt-0.5">
           <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
             Správné přiřazení (Categories → Options):
           </div>
-          <div class="space-y-2">
+          <div class="space-y-1">
             ${q.pairs.map((pair, pIdx) => {
               const letter = String.fromCharCode(65 + pIdx);
               const st = MATCH_BADGE_STYLES[pIdx % MATCH_BADGE_STYLES.length];
               return `
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-2 items-center">
-                  <div class="flex items-center justify-between gap-2.5 px-3 py-2 rounded-lg bg-slate-200/80 dark:bg-slate-800/90 border border-slate-300 dark:border-slate-700 text-xs sm:text-sm font-medium">
-                    <span>${highlightMatch(pair.left, query)}</span>
-                    <span class="w-6 h-6 rounded-full ${st.bg} ${st.text} border ${st.border} flex items-center justify-center font-bold text-xs shrink-0">${letter}</span>
+                <div class="grid grid-cols-2 gap-1.5 items-stretch">
+                  <div class="flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-200/80 dark:bg-slate-800/90 border border-slate-300 dark:border-slate-700 text-xs sm:text-sm font-medium leading-snug min-w-0">
+                    <span class="break-words">${highlightMatch(pair.left, query)}</span>
+                    <span class="w-5 h-5 rounded-full ${st.bg} ${st.text} border ${st.border} flex items-center justify-center font-bold text-[11px] shrink-0">${letter}</span>
                   </div>
-                  <div class="flex items-center gap-2.5 px-3 py-2 rounded-lg bg-emerald-500/10 border border-emerald-500/40 text-xs sm:text-sm font-semibold text-emerald-900 dark:text-emerald-200">
-                    <span class="w-6 h-6 rounded-full ${st.bg} ${st.text} border ${st.border} flex items-center justify-center font-bold text-xs shrink-0">${letter}</span>
-                    <span>${highlightMatch(pair.right, query)}</span>
+                  <div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/40 text-xs sm:text-sm font-semibold text-emerald-900 dark:text-emerald-200 leading-snug min-w-0">
+                    <span class="w-5 h-5 rounded-full ${st.bg} ${st.text} border ${st.border} flex items-center justify-center font-bold text-[11px] shrink-0">${letter}</span>
+                    <span class="break-words">${highlightMatch(pair.right, query)}</span>
                   </div>
                 </div>
               `;
             }).join('')}
+            ${Array.isArray(q.extraLeft) && q.extraLeft.length > 0 ? q.extraLeft.map(extraText => `
+              <div class="grid grid-cols-2 gap-1.5 items-stretch opacity-75">
+                <div class="flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800/50 border border-dashed border-slate-300 dark:border-slate-700 text-xs sm:text-sm font-medium leading-snug min-w-0">
+                  <span class="break-words">${highlightMatch(extraText, query)}</span>
+                  <span class="px-1.5 py-0.5 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 font-bold text-[10px] shrink-0">Nepoužito</span>
+                </div>
+                <div class="flex items-center px-2.5 py-1.5 rounded-lg border border-dashed border-slate-200 dark:border-slate-800 text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 italic leading-snug">
+                  — nepřiřazuje se
+                </div>
+              </div>
+            `).join('') : ''}
           </div>
         </div>
       `;
@@ -1002,9 +1106,7 @@ function renderStudySheet(query) {
 
     const expText = showExplanations ? getExplanationText(q) : '';
     const explanationHtml = expText
-      ? `<div class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 bg-slate-50 dark:bg-slate-950/70 border border-slate-200/70 dark:border-slate-800 rounded-xl p-3 leading-relaxed whitespace-pre-line">
-          <span class="font-semibold text-slate-700 dark:text-slate-300">Vysvětlení (${langLabel}):</span> ${escapeHtml(expText)}
-        </div>`
+      ? `<div class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 bg-slate-50 dark:bg-slate-950/70 border border-slate-200/70 dark:border-slate-800 rounded-xl p-2.5 leading-relaxed whitespace-pre-line"><span class="font-semibold text-slate-700 dark:text-slate-300">Vysvětlení (${langLabel}):</span> ${escapeHtml(expText.trim())}</div>`
       : '';
 
     const srcBadgeColor = q.source === "practice"
@@ -1012,7 +1114,7 @@ function renderStudySheet(query) {
       : "bg-brand-primary/15 text-brand-primary";
 
     card.innerHTML = `
-      <div class="flex flex-wrap items-center justify-between gap-1.5 pb-2 border-b border-slate-100 dark:border-slate-800/80">
+      <div class="flex flex-wrap items-center justify-between gap-1.5 pb-1.5 border-b border-slate-100 dark:border-slate-800/80">
         <div class="flex flex-wrap items-center gap-1.5">
           <span class="px-2 py-0.5 rounded-lg ${srcBadgeColor} font-mono font-bold text-xs">
             ${highlightMatch(formatItExamBadge(q), query)}
@@ -1023,11 +1125,7 @@ function renderStudySheet(query) {
         </div>
         <span class="text-xs text-slate-400 hidden sm:inline">${escapeHtml(chapterLabel)}</span>
       </div>
-
-      <h3 class="text-sm sm:text-base font-semibold leading-relaxed text-slate-900 dark:text-white whitespace-pre-line">
-        ${highlightMatch(q.question, query)}
-      </h3>
-
+      <h3 class="text-sm sm:text-base font-semibold leading-snug text-slate-900 dark:text-white whitespace-pre-line">${highlightMatch(q.question.trim(), query)}</h3>
       ${exhibitHtml}
       ${correctAnswersHtml}
       ${explanationHtml}
@@ -1044,6 +1142,9 @@ function renderStudySheet(query) {
 function launchQuiz(mode, title, questionList, isTimed) {
   clearInterval(state.timerInterval);
   document.body.classList.remove('mobile-search-focused');
+  const container = document.getElementById('study-search-bar-container');
+  if (container) container.style.top = '';
+  setStudyFormIsolation(false);
   setStudyHeaderCollapsed(false);
   document.getElementById('study-explanation-toggle-wrapper')?.classList.add('hidden');
   state.mode = mode;
@@ -1236,6 +1337,7 @@ function toggleFlagCurrentQuestion() {
 // =========================================================================
 function renderMatchingQuestion(q, container, isConfirmed) {
   const userMap = state.userAnswers[q.id] || {};
+  const leftItems = getMatchingLeftItems(q);
   const allChoices = q.choiceOrder || Array.from(new Set([
     ...q.pairs.map(p => p.right),
     ...(q.extraChoices || [])
@@ -1294,12 +1396,13 @@ function renderMatchingQuestion(q, container, isConfirmed) {
   const rightCol = document.createElement('div');
   rightCol.className = 'space-y-3 relative z-20';
 
-  q.pairs.forEach((pair, pIdx) => {
+  leftItems.forEach((item, pIdx) => {
     const letter = String.fromCharCode(65 + pIdx);
     const st = MATCH_BADGE_STYLES[pIdx % MATCH_BADGE_STYLES.length];
     const chosenVal = userMap[pIdx] || '';
     const isSelectedLeft = !isConfirmed && state.activeMatchLeft === pIdx;
-    const isRightMatch = chosenVal === pair.right;
+    const isDistractor = item.expectedRight === null;
+    const isRightMatch = isDistractor ? !chosenVal : chosenVal === item.expectedRight;
 
     let cardBg = 'bg-slate-200/85 dark:bg-slate-800/90 border-slate-300 dark:border-slate-700 hover:border-brand-primary';
     if (isConfirmed) {
@@ -1318,13 +1421,20 @@ function renderMatchingQuestion(q, container, isConfirmed) {
       leftCard.onclick = () => handleMatchLeftClick(q.id, pIdx);
     }
 
-    const correctionHint = isConfirmed && !isRightMatch
-      ? `<div class="text-[11px] font-semibold text-rose-600 dark:text-rose-400 mt-1">✕ Správně: ${escapeHtml(pair.right)}</div>`
-      : '';
+    let correctionHint = '';
+    if (isConfirmed) {
+      if (isDistractor && !chosenVal) {
+        correctionHint = `<div class="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 mt-1">✓ Nepoužito (správně)</div>`;
+      } else if (isDistractor && chosenVal) {
+        correctionHint = `<div class="text-[11px] font-semibold text-rose-600 dark:text-rose-400 mt-1">✕ Správně: Nepřiřazovat (položka navíc)</div>`;
+      } else if (!isRightMatch) {
+        correctionHint = `<div class="text-[11px] font-semibold text-rose-600 dark:text-rose-400 mt-1">✕ Správně: ${escapeHtml(item.expectedRight)}</div>`;
+      }
+    }
 
     leftCard.innerHTML = `
       <div class="text-xs sm:text-sm font-medium text-slate-800 dark:text-slate-100 leading-snug">
-        <div>${escapeHtml(pair.left)}</div>
+        <div>${escapeHtml(item.text)}</div>
         ${correctionHint}
       </div>
       <span data-match-left="${pIdx}" class="w-8 h-8 rounded-full ${st.bg} ${st.text} border ${st.border} flex items-center justify-center font-bold text-sm shrink-0 shadow-xs">
@@ -1336,7 +1446,7 @@ function renderMatchingQuestion(q, container, isConfirmed) {
 
   allChoices.forEach((choice, cIdx) => {
     const connectedLeftIndices = [];
-    q.pairs.forEach((_, pIdx) => {
+    leftItems.forEach((_, pIdx) => {
       if (userMap[pIdx] === choice) {
         connectedLeftIndices.push(pIdx);
       }
@@ -1346,7 +1456,7 @@ function renderMatchingQuestion(q, container, isConfirmed) {
     let cardBg = 'bg-slate-200/85 dark:bg-slate-800/90 border-slate-300 dark:border-slate-700 hover:border-brand-primary';
 
     if (isConfirmed && connectedLeftIndices.length > 0) {
-      const allCorrect = connectedLeftIndices.every(pIdx => q.pairs[pIdx].right === choice);
+      const allCorrect = connectedLeftIndices.every(pIdx => leftItems[pIdx].expectedRight === choice);
       cardBg = allCorrect
         ? 'bg-emerald-500/10 border-emerald-500/70'
         : 'bg-rose-500/10 border-rose-500/70';
@@ -1400,6 +1510,7 @@ function drawMatchingLines(q, isConfirmed) {
   svg.innerHTML = '';
 
   const userMap = state.userAnswers[q.id] || {};
+  const leftItems = getMatchingLeftItems(q);
   const allChoices = q.choiceOrder || Array.from(new Set([
     ...q.pairs.map(p => p.right),
     ...(q.extraChoices || [])
@@ -1407,7 +1518,7 @@ function drawMatchingLines(q, isConfirmed) {
 
   const isDark = document.documentElement.classList.contains('dark');
 
-  q.pairs.forEach((pair, pIdx) => {
+  leftItems.forEach((item, pIdx) => {
     const chosenVal = userMap[pIdx];
     if (!chosenVal) return;
 
@@ -1430,7 +1541,7 @@ function drawMatchingLines(q, isConfirmed) {
     let strokeWidth = '2.2';
 
     if (isConfirmed) {
-      const isMatchCorrect = chosenVal === pair.right;
+      const isMatchCorrect = chosenVal === item.expectedRight;
       strokeColor = isMatchCorrect ? '#10b981' : '#f43f5e';
       strokeWidth = '2.8';
     }
@@ -1535,7 +1646,14 @@ function isQuestionCorrect(q) {
   }
 
   if (q.type === 'matching') {
-    return q.pairs.every((pair, idx) => ans[idx] === pair.right);
+    const leftItems = getMatchingLeftItems(q);
+    return leftItems.every((item, idx) => {
+      const chosen = ans[idx] || null;
+      if (item.expectedRight === null) {
+        return chosen === null;
+      }
+      return chosen === item.expectedRight;
+    });
   }
   return false;
 }
@@ -1833,6 +1951,9 @@ function confirmReturnHome() {
 function goHome() {
   clearInterval(state.timerInterval);
   document.body.classList.remove('mobile-search-focused');
+  const container = document.getElementById('study-search-bar-container');
+  if (container) container.style.top = '';
+  setStudyFormIsolation(false);
   setStudyHeaderCollapsed(false);
   restoreStudySearchBarOpacity();
   document.getElementById('study-explanation-toggle-wrapper')?.classList.add('hidden');
@@ -1878,6 +1999,7 @@ function toggleTheme() {
 
 window.addEventListener('resize', () => {
   updateHeaderOffsetVar();
+  syncStudySearchBarViewport();
   const quizVisible = !document.getElementById('view-quiz').classList.contains('hidden');
   if (quizVisible && state.activeQuestions[state.currentIndex]?.type === 'matching') {
     const q = state.activeQuestions[state.currentIndex];

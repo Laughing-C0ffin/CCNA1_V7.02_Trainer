@@ -311,7 +311,7 @@ window.QUIZ_DATA.push(
       "matching"
     ],
     "type": "matching",
-    "question": "Match the characteristic to the forwarding method. (Not all options are used.)",
+    "question": "Match the characteristic to the forwarding method.",
     "pairs": [
       {
         "left": "has low latency",
@@ -338,6 +338,7 @@ window.QUIZ_DATA.push(
         "right": "store-and-forward"
       }
     ],
+    "extraLeft": [ "does not forward broadcasts" ],
     "extraChoices": [],
     "explanation_cs": "Metoda store-and-forward uloží celý rámec, zkontroluje délku a kontrolní součet CRC/FCS a až poté ho odešle. Metoda cut-through začne rámec přeposílat ihned po přečtení cílové MAC adresy — má minimální zpoždění (low latency), ale může přeposlat i poškozené nebo zkrácené rámce (runt frames).",
     "explanation_en": "Store-and-forward switching buffers the entire frame and verifies frame length and CRC before forwarding. Cut-through switching starts forwarding as soon as the destination MAC address is read, offering low latency at the risk of forwarding runt or corrupted frames."
@@ -1334,7 +1335,7 @@ window.QUIZ_DATA.push(
     "topic": "Topic 16.1.3",
     "categories": ["matching"],
     "type": "matching",
-    "question": "Match the type of threat with the cause. (Not all options are used.)",
+    "question": "Match the type of threat with the cause.",
     "pairs": [
       {
         "left": "electrical threats",
@@ -2107,9 +2108,10 @@ window.QUIZ_DATA.push(
         "right": "peer-to-peer application"
       }
     ],
-    "extraChoices": [
+    "extraLeft": [
       "devices can only function in one role at a time"
     ],
+    "extraChoices": [],
     "explanation_cs": "Síť peer-to-peer (P2P network) nevyžaduje vyhrazený server a role klienta a serveru se určují dynamicky pro každý jednotlivý požadavek. Aplikace peer-to-peer (P2P application) vyžaduje specifické uživatelské rozhraní a službu běžící na pozadí.",
     "explanation_en": "A peer-to-peer network requires no dedicated server and assigns client and server roles on a per-request basis, whereas a peer-to-peer application requires both a specific user interface and a background service."
   },
@@ -2462,7 +2464,10 @@ window.QUIZ_DATA.push(
         "right": "MAC address"
       }
     ],
-    "extraChoices": [{ "left": "64 bits" }],
+    "extraLeft": [
+      "64 bits"
+    ],
+    "extraChoices": [],
     "explanation_cs": "IP adresa je v hlavičce 3. vrstvy, dělí se na síťovou a hostitelskou část a má 32 bitů (IPv4) nebo 128 bitů (IPv6). MAC adresa je v hlavičce 2. vrstvy, dělí se na OUI výrobce a unikátní identifikátor a má délku 48 bitů.",
     "explanation_en": "An IP address resides in the Layer 3 header, splits into a network portion and unique host identifier, and is 32 or 128 bits long; a MAC address resides in the Layer 2 header, splits into an OUI and unique identifier, and is 48 bits long."
   },
@@ -2840,6 +2845,7 @@ window.QUIZ_DATA.push(
         "right": "Layer 4"
       }
     ],
+    "extraLeft": [ "Destination options" ],
     "extraChoices": [],
     "explanation_cs": "Do 2. vrstvy (linkové) patří 802.2 LLC hlavička, kontrolní součet FCS a cílová MAC adresa; do 3. vrstvy (síťové) zdrojová IP adresa a TTL; do 4. vrstvy (transportní) cílové číslo portu a potvrzovací číslo (Acknowledgement number).",
     "explanation_en": "Layer 2 includes the 802.2 header, FCS, and destination MAC address; Layer 3 includes source IP address and TTL; Layer 4 includes destination port number and acknowledgment number."
@@ -3267,7 +3273,7 @@ window.QUIZ_DATA.push(
       "matching"
     ],
     "type": "matching",
-    "question": "Match each description to its corresponding term. (Not all options are used.)",
+    "question": "Match each description to its corresponding term.",
     "pairs": [
       {
         "left": "message encapsulation",
@@ -3464,6 +3470,7 @@ window.QUIZ_DATA.push(
         "right": "logical topology diagram"
       }
     ],
+    "extraLeft": [ "USB port on a desktop PC in a classroom" ],
     "extraChoices": [],
     "explanation_cs": "Fyzická topologie (physical topology diagram) zobrazuje reálné umístění zařízení, rozvaděčů a vedení kabelů, zatímco logická topologie (logical topology diagram) zachycuje IP adresaci, podsítě a logické seskupení portů.",
     "explanation_en": "Physical topology diagrams show physical device locations and cable paths, whereas logical topology diagrams depict IP addressing schemes and logical network groupings."
@@ -3653,5 +3660,45 @@ window.QUIZ_DATA.push(
     ],
     "explanation_cs": "Virtuální rozhraní přepínače SVI (např. interface VLAN 1) je čistě softwarové rozhraní bez vazby na konkrétní fyzický port, které po přiřazení IP adresy a masky umožňuje vzdálenou správu přepínače.",
     "explanation_en": "A Switch Virtual Interface (SVI) is created in software and requires an IP address and subnet mask so the switch can be remotely managed over the network."
+  },
+  {
+    "id": "final-161",
+    "source": "final",
+    "itexamNumber": 161,
+    "chapter": 11,
+    "topic": "Topic 11.3.4",
+    "categories": [
+      "matching"
+    ],
+    "type": "matching",
+    "question": "Match each description with an appropriate IP address. (Not all options are used.)",
+    "pairs": [
+      {
+        "left": "a private address",
+        "right": "172.19.20.5"
+      },
+      {
+        "left": "a loopback address",
+        "right": "127.0.0.1"
+      },
+      {
+        "left": "an experimental address",
+        "right": "240.2.6.255"
+      },
+      {
+        "left": "a TEST-NET address",
+        "right": "192.0.2.123"
+      },
+      {
+        "left": "a link-local address",
+        "right": "169.254.1.5"
+      }
+    ],
+    "extraLeft": [],
+    "extraChoices": [
+      "64.102.90.23"
+    ],
+    "explanation_cs": "172.19.20.5 je privátní adresa (rozsah 172.16.0.0/12), 127.0.0.1 je adresa zpětné smyčky (loopback 127.0.0.0/8), 240.2.6.255 patří do experimentálního rozsahu (240.0.0.0–255.255.255.254), 192.0.2.123 je adresa TEST-NET (192.0.2.0/24) a 169.254.1.5 je adresa link-local (APIPA 169.254.0.0/16). Veřejná adresa 64.102.90.23 zůstává nepoužita.",
+    "explanation_en": "172.19.20.5 is a private address (172.16.0.0/12), 127.0.0.1 is a loopback address (127.0.0.0/8), 240.2.6.255 is an experimental address (240.0.0.0–255.255.255.254), 192.0.2.123 is a TEST-NET address (192.0.2.0/24), and 169.254.1.5 is a link-local address (169.254.0.0/16). The public address 64.102.90.23 is not used."
   }
 );
