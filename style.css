@@ -1,0 +1,122 @@
+/* =========================================================================
+   VLASTNÍ STYLY PRO CCNA 1: ITN 7.02 KVÍZ A SIMULÁTOR ZKOUŠKY
+   ========================================================================= */
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgba(15, 23, 42, 0.2);
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.5);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(100, 116, 139, 0.8);
+}
+
+/* Aktivní tlačítko přepínače sad otázek v hlavičce */
+.dataset-btn {
+  color: rgb(71 85 105);
+}
+.dark .dataset-btn {
+  color: rgb(203 213 225);
+}
+.dataset-btn:hover {
+  background-color: rgba(255, 255, 255, 0.55);
+}
+.dark .dataset-btn:hover {
+  background-color: rgba(51, 65, 85, 0.7);
+}
+.dataset-btn.active {
+  background-color: #049fd9;
+  color: #ffffff !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+}
+
+/* Zajetí (skrytí) horní navigační lišty v režimu vyhledávání otázek */
+body.study-header-collapsed #main-header {
+  margin-top: calc(-1 * var(--header-natural-height, 64px));
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Mírné zprůhlednění vyhledávacího pole při sjetí stránky dolů na otázky */
+#study-search-bar-container.study-search-translucent {
+  opacity: 0.45;
+}
+
+#study-search-bar-container.study-search-translucent:hover {
+  opacity: 0.96;
+}
+
+/* Kompaktní mobilní režim při psaní do vyhledávání (maximalizuje prostor nad klávesnicí) */
+@media (max-width: 639px) {
+  body.mobile-search-focused #main-header #header-subtitle,
+  body.mobile-search-focused #main-header #dataset-info-banner {
+    display: none !important;
+  }
+
+  body.mobile-search-focused #main-header #header-inner {
+    padding-top: 0.25rem;
+    padding-bottom: 0.25rem;
+  }
+
+  body.mobile-search-focused #study-search-bar-container {
+    padding: 0.35rem;
+    border-radius: 0.75rem;
+  }
+}
+
+/* Obrázky v přílohách a možnostech (zvětšení po kliknutí) */
+#q-exhibit-content img,
+.study-exhibit img {
+  cursor: zoom-in;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+#q-exhibit-content img:hover,
+.study-exhibit img:hover {
+  transform: scale(1.01);
+  box-shadow: 0 8px 24px -6px rgba(4, 159, 217, 0.25);
+}
+
+/* Inline kód ve vysvětlení nebo zadání */
+code.inline-cli {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.88em;
+  padding: 0.12rem 0.38rem;
+  border-radius: 0.375rem;
+  background-color: rgba(100, 116, 139, 0.16);
+}
+
+/* Tisková úprava pro tahák (Režim 4) */
+@media print {
+  header,
+  footer,
+  #view-home,
+  #view-quiz,
+  #view-results,
+  #custom-modal,
+  #image-lightbox,
+  #view-study-sheet > div:first-child {
+    display: none !important;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  #study-sheet-list article {
+    break-inside: avoid;
+    border: 1px solid #cbd5e1 !important;
+    box-shadow: none !important;
+    margin-bottom: 1rem;
+  }
+}

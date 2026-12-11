@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CCNA 1: ITN 7.02 – Studijní kvíz a simulátor zkoušky</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script>
+    // =========================================================================
+    // BAREVNÉ SCHÉMA APLIKACE (Tailwind konfigurace)
+    // =========================================================================
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            brand: {
+              primary: '#049fd9',   // Hlavní akcentová barva (tlačítka, odznaky)
+              dark: '#005073',      // Tmavší odstín pro hover a přechody
+              accent: '#00bceb',    // Světlejší zvýraznění (nadpisy v hero banneru)
+              deep: '#0d274d',      // Tmavé pozadí hero banneru
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200 selection:bg-brand-primary selection:text-white">
+
+  <!-- Horní navigační lišta -->
+  <header id="main-header" class="sticky top-0 z-30 backdrop-blur-md bg-white/95 dark:bg-slate-900/95 border-b border-slate-200 dark:border-slate-800 shadow-sm transition-all duration-200">
+    <div id="header-inner" class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2 sm:py-0 sm:h-16 flex flex-wrap items-center justify-between gap-2 sm:gap-3">
+
+      <!-- Levá část: Logo + Název + Přepínač sad otázek (7.02 Final / Practice / Kombinované) -->
+      <div class="flex flex-wrap items-center gap-2 sm:gap-3 min-w-0">
+        <div class="flex items-center gap-2.5 cursor-pointer shrink-0" onclick="confirmReturnHome()">
+          <div id="header-logo-badge" class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-brand-primary to-brand-dark flex items-center justify-center text-white font-extrabold text-xs sm:text-sm tracking-tight shadow-md">
+            CCNA
+          </div>
+          <div>
+            <div class="flex items-center gap-1.5">
+              <span id="header-title" class="font-bold text-sm sm:text-base lg:text-lg tracking-tight">CCNA 1: ITN 7.02</span>
+            </div>
+            <p id="header-subtitle" class="text-[11px] text-slate-500 dark:text-slate-400 hidden lg:block">Introduction to Networks • Příprava na zkoušku</p>
+          </div>
+        </div>
+
+        <!-- Přepínač sad otázek přímo v horní liště -->
+        <div id="dataset-switcher-group" class="flex items-center gap-1 bg-slate-200/80 dark:bg-slate-800/90 p-1 rounded-xl border border-slate-300/60 dark:border-slate-700/70">
+          <button type="button" data-dataset="final" onclick="requestDatasetChange('final')"
+            class="dataset-btn px-2 sm:px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-bold transition cursor-pointer">
+            7.02 Final
+          </button>
+          <button type="button" data-dataset="practice" onclick="requestDatasetChange('practice')"
+            class="dataset-btn px-2 sm:px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-bold transition cursor-pointer">
+            7.02 Practice
+          </button>
+          <button type="button" data-dataset="combined" onclick="requestDatasetChange('combined')"
+            class="dataset-btn px-2 sm:px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-bold transition cursor-pointer">
+            7.02 Kombinované
+          </button>
+          <button type="button" onclick="toggleDatasetInfoPopover()" title="Vysvětlení sad otázek"
+            class="w-6 h-6 rounded-lg flex items-center justify-center text-slate-500 dark:text-slate-400 hover:bg-slate-300/70 dark:hover:bg-slate-700 text-xs font-bold transition cursor-pointer">
+            ?
+          </button>
+        </div>
+      </div>
+
+      <!-- Pravá část: Přepínač Explanation (v taháku), Jazyk vysvětlivek (CZ/EN), Nastavení, Tmavý režim, Domů -->
+      <div class="flex items-center gap-1.5 sm:gap-2 ml-auto">
+        <!-- Přepínač vysvětlivek (Explanation) pro režim vyhledávání otázek -->
+        <div id="study-explanation-toggle-wrapper" class="hidden flex items-center">
+          <button type="button" id="btn-toggle-study-explanations" role="switch" aria-checked="false"
+            onclick="toggleStudyExplanations()"
+            title="Zapnout / vypnout zobrazení vysvětlení (Explanation)"
+            class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-200/80 dark:bg-slate-800 hover:bg-slate-300/80 dark:hover:bg-slate-700 border border-slate-300/60 dark:border-slate-700/70 text-[11px] sm:text-xs font-bold text-slate-700 dark:text-slate-200 transition cursor-pointer select-none">
+            <span id="study-exp-switch-track" class="relative inline-flex h-4 w-7 shrink-0 items-center rounded-full bg-slate-400/70 dark:bg-slate-600 transition-colors duration-200">
+              <span id="study-exp-switch-thumb" class="inline-block h-3 w-3 transform rounded-full bg-white shadow-xs transition-transform duration-200 translate-x-0.5"></span>
+            </span>
+            <span>Explanation</span>
+          </button>
+        </div>
+
+        <!-- Přepínač jazyka vysvětlivek (CZ / EN) -->
+        <div class="flex items-center bg-slate-200/80 dark:bg-slate-800 p-0.5 rounded-xl border border-slate-300/60 dark:border-slate-700/70" title="Jazyk vysvětlivek k otázkám">
+          <button type="button" id="btn-lang-cs" onclick="setExplanationLang('cs')"
+            class="px-2 py-1 rounded-lg text-[11px] sm:text-xs font-bold transition cursor-pointer">
+            CZ
+          </button>
+          <button type="button" id="btn-lang-en" onclick="setExplanationLang('en')"
+            class="px-2 py-1 rounded-lg text-[11px] sm:text-xs font-bold transition cursor-pointer">
+            EN
+          </button>
+        </div>
+
+        <!-- Tlačítko Nastavení -->
+        <div class="relative">
+          <button type="button" id="btn-settings-toggle" onclick="toggleSettingsPopover()" title="Nastavení aplikace"
+            class="p-2 rounded-xl bg-slate-200/80 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition cursor-pointer">
+            <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+            </svg>
+          </button>
+
+          <!-- Popover Nastavení -->
+          <div id="settings-popover" class="hidden absolute right-0 mt-2 w-72 sm:w-80 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl p-4 z-50 space-y-3.5 text-left">
+            <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-2">
+              <span class="font-bold text-sm">Nastavení trenažéru</span>
+              <button type="button" onclick="closePopovers()" class="text-xs text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer">✕</button>
+            </div>
+
+            <label class="flex items-start gap-2.5 cursor-pointer select-none">
+              <input type="checkbox" id="chk-auto-advance" onchange="toggleAutoAdvanceSetting(this.checked)"
+                class="mt-0.5 rounded border-slate-400 text-brand-primary focus:ring-brand-primary w-4 h-4 cursor-pointer" />
+              <span class="text-xs text-slate-700 dark:text-slate-300 leading-snug">
+                <strong>Automaticky přejít na další otázku</strong> při správné odpovědi (jinak zůstane zobrazené vysvětlení)
+              </span>
+            </label>
+
+            <div class="pt-2 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between">
+              <span class="text-[11px] text-slate-500 dark:text-slate-400">Ukládá se automaticky</span>
+              <button type="button" onclick="closePopovers(); resetSavedProgressPrompt();"
+                class="text-xs font-semibold text-rose-500 hover:text-rose-600 cursor-pointer">
+                Resetovat statistiky
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Přepínač motivu (Tmavý / Světlý) -->
+        <button type="button" onclick="toggleTheme()" title="Přepnout světlý / tmavý režim"
+          class="p-2 rounded-xl bg-slate-200/80 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition cursor-pointer">
+          <svg id="icon-sun" class="w-4 h-4 sm:w-5 sm:h-5 hidden dark:block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+          <svg id="icon-moon" class="w-4 h-4 sm:w-5 sm:h-5 block dark:hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+        </button>
+
+        <!-- Návrat do hlavního menu -->
+        <button id="btn-home-top" onclick="confirmReturnHome()"
+          class="hidden px-2.5 sm:px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-200/80 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 transition cursor-pointer">
+          Menu
+        </button>
+      </div>
+    </div>
+
+    <!-- Informační lišta o rozdílu mezi 7.02 Final a 7.02 Practice (sbalitelná) -->
+    <div id="dataset-info-banner" class="hidden border-t border-slate-200 dark:border-slate-800 bg-slate-50/95 dark:bg-slate-950/95 px-4 py-2.5 text-xs text-slate-600 dark:text-slate-300">
+      <div class="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div class="space-y-1 sm:space-y-0 sm:flex sm:flex-wrap sm:items-center sm:gap-x-5 sm:gap-y-1">
+          <span><strong class="text-brand-primary">7.02 Final:</strong> Otázky přímo ze závěrečného testu (výchozí).</span>
+          <span><strong class="text-amber-500">7.02 Practice:</strong> Otázky ze cvičného testu, které se mohou u zkoušky také objevit.</span>
+          <span><strong class="text-emerald-500">7.02 Kombinované:</strong> Obě sady otázek dohromady.</span>
+        </div>
+        <button type="button" onclick="toggleDatasetInfoPopover()" class="self-end sm:self-center text-xs font-semibold text-brand-primary hover:underline shrink-0 cursor-pointer">
+          Skrýt ✕
+        </button>
+      </div>
+    </div>
+
+    <!-- Pevná lišta průběhu a časomíry během testu (vždy ukotvená nahoře i při scrollování) -->
+    <div id="header-exam-controls" class="hidden border-t border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 px-3 sm:px-6 lg:px-8 py-2">
+      <div class="max-w-7xl mx-auto flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 sm:gap-4">
+          <!-- Pevná časomíra (pouze pro Zkoušku nanečisto) -->
+          <div id="timer-badge" class="hidden flex items-center gap-1.5 px-3 py-1 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-600 dark:text-amber-400 font-mono font-bold text-sm sm:text-base shadow-xs">
+            <svg class="w-4 h-4 animate-pulse shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            <span id="timer-display">75:00</span>
+          </div>
+
+          <!-- Aktivní sada a průběžné skóre -->
+          <div class="flex items-center gap-2 text-xs font-medium bg-slate-100 dark:bg-slate-800 px-3 py-1.5 rounded-xl">
+            <span id="header-active-pool-badge" class="font-bold text-brand-primary">7.02 Final</span>
+            <span class="text-slate-400">•</span>
+            <span class="text-slate-500 dark:text-slate-400 hidden xs:inline">Zodpovězeno:</span>
+            <span id="header-progress-text" class="font-bold text-slate-900 dark:text-white">0 / 0</span>
+          </div>
+        </div>
+
+        <button onclick="finishQuizPrompt()" class="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition cursor-pointer shrink-0">
+          Vyhodnotit test
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Vlastní modální okno pro potvrzení akcí -->
+  <div id="custom-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-md w-full p-6 shadow-2xl transform transition-all">
+      <h3 id="modal-title" class="text-lg font-bold mb-2">Potvrzení akce</h3>
+      <p id="modal-body" class="text-sm text-slate-600 dark:text-slate-300 mb-6 leading-relaxed"></p>
+      <div class="flex justify-end gap-3">
+        <button id="modal-cancel" onclick="closeModal()" class="px-4 py-2 rounded-xl text-sm font-medium bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 transition cursor-pointer">
+          Zrušit
+        </button>
+        <button id="modal-confirm" class="px-4 py-2 rounded-xl text-sm font-semibold bg-brand-primary hover:bg-brand-dark text-white transition cursor-pointer">
+          Potvrdit
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Lightbox pro zvětšení příloh / obrázků -->
+  <div id="image-lightbox" onclick="closeImageLightbox()" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/85 backdrop-blur-sm p-4 cursor-zoom-out">
+    <div class="relative max-w-5xl w-full flex flex-col items-center">
+      <button type="button" onclick="closeImageLightbox()" class="mb-3 self-end px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-semibold transition cursor-pointer">
+        Zavřít (ESC) ✕
+      </button>
+      <img id="lightbox-img" src="" alt="Zvětšená příloha" class="max-w-full max-h-[82vh] rounded-2xl border border-slate-700 bg-white shadow-2xl object-contain" />
+    </div>
+  </div>
+
+  <!-- HLAVNÍ OBSAH -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-5 sm:py-8">
+
+    <!-- 1. ÚVODNÍ OBRAZOVKA (VÝBĚR REŽIMU) -->
+    <section id="view-home" class="space-y-7">
+      <!-- Hero sekce -->
+      <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-brand-deep via-slate-900 to-brand-dark text-white p-6 sm:p-10 shadow-xl border border-slate-800">
+        <div class="relative z-10 max-w-3xl space-y-4">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-primary/20 border border-brand-primary/40 text-brand-accent text-xs font-semibold">
+            <span id="hero-badge">Cisco Networking Academy • CCNA 1: ITN 7.02</span>
+          </div>
+          <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight">
+            <span id="hero-title-prefix">Interaktivní trenažér zkoušky</span> <span id="hero-title-highlight" class="text-brand-accent">CCNA 1: ITN 7.02</span>
+          </h1>
+          <p id="hero-description" class="text-slate-300 text-sm sm:text-base leading-relaxed">
+            Kompletní procvičování otázek ke kurzu Introduction to Networks (ITN 7.02) včetně síťových schémat, vizuálních přiřazovacích úloh a česko-anglického vysvětlení ke každé otázce.
+          </p>
+
+          <!-- Vysvětlení aktuálně vybrané sady otázek -->
+          <div class="rounded-2xl bg-white/10 border border-white/15 p-3.5 text-xs sm:text-sm text-slate-200 leading-relaxed">
+            <span class="font-bold text-brand-accent">Aktivní sada (<span id="hero-active-dataset-name">7.02 Final</span>):</span>
+            <span id="hero-active-dataset-desc">Otázky přímo ze závěrečného testu (Final Exam). Nahoře v liště můžeš přepnout na cvičné otázky (Practice) nebo kombinaci obou sad.</span>
+          </div>
+
+          <div class="flex flex-wrap gap-2.5 pt-1 text-xs sm:text-sm text-slate-300">
+            <div class="flex items-center gap-1.5 bg-white/10 px-3 py-1.5 rounded-xl">
+              <span class="font-bold text-brand-accent" id="total-bank-count">0</span> otázek v aktivní sadě
+            </div>
+            <div class="flex items-center gap-1.5 bg-white/10 px-3 py-1.5 rounded-xl">
+              <span class="font-bold text-brand-accent" id="total-chapters-count">0</span> <span id="hero-chapters-label">modulů</span>
+            </div>
+            <div class="flex items-center gap-1.5 bg-white/10 px-3 py-1.5 rounded-xl">
+              <span class="font-bold text-brand-accent" id="hero-pass-threshold">70 %</span> hranice úspěšnosti
+            </div>
+            <div id="hero-progress-pill" class="hidden flex items-center gap-1.5 bg-emerald-500/20 border border-emerald-400/30 px-3 py-1.5 rounded-xl text-emerald-200">
+              <span>Zvládnuto:</span>
+              <span class="font-bold text-white" id="hero-mastered-count">0</span>
+            </div>
+          </div>
+
+          <!-- Rychlé akce pro uložený pokrok -->
+          <div id="home-quick-actions" class="hidden flex flex-wrap items-center gap-2.5 pt-1">
+            <button id="btn-practice-mistakes" onclick="startMistakesMode()" class="hidden px-4 py-2 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/40 text-rose-200 text-xs sm:text-sm font-semibold transition cursor-pointer">
+              Procvičit chybné otázky (<span id="mistakes-count">0</span>)
+            </button>
+            <button id="btn-practice-flagged" onclick="startFlaggedMode()" class="hidden px-4 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200 text-xs sm:text-sm font-semibold transition cursor-pointer">
+              Označené otázky (<span id="flagged-count">0</span>)
+            </button>
+            <button onclick="resetSavedProgressPrompt()" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-slate-300 text-xs font-medium transition cursor-pointer">
+              Resetovat statistiky
+            </button>
+          </div>
+        </div>
+
+        <!-- Dekorativní grafika -->
+        <svg class="hidden lg:block absolute right-6 top-1/2 -translate-y-1/2 w-72 h-72 opacity-20 text-brand-accent" viewBox="0 0 200 200" fill="none">
+          <circle cx="100" cy="100" r="75" stroke="currentColor" stroke-width="2" stroke-dasharray="6 6"/>
+          <circle cx="100" cy="100" r="45" stroke="currentColor" stroke-width="2"/>
+          <circle cx="100" cy="25" r="10" fill="currentColor"/>
+          <circle cx="175" cy="100" r="10" fill="currentColor"/>
+          <circle cx="100" cy="175" r="10" fill="currentColor"/>
+          <circle cx="25" cy="100" r="10" fill="currentColor"/>
+          <line x1="100" y1="25" x2="100" y2="175" stroke="currentColor" stroke-width="1.5"/>
+          <line x1="25" y1="100" x2="175" y2="100" stroke="currentColor" stroke-width="1.5"/>
+        </svg>
+      </div>
+
+      <!-- 4 hlavní režimy -->
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+        <!-- Režim 1: Celkové zkoušení / Všechny otázky + filtr typu otázek -->
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-sm hover:shadow-md hover:border-brand-primary/50 transition flex flex-col justify-between gap-4">
+          <div class="space-y-3">
+            <div class="w-11 h-11 rounded-2xl bg-sky-500/15 text-sky-500 flex items-center justify-center">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
+            </div>
+            <h2 class="text-lg sm:text-xl font-bold">Celkové zkoušení</h2>
+            <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+              Procvičuj otázky z aktivní sady bez časového limitu. Můžeš si vyfiltrovat konkrétní typ úloh (počítání, obrázky, přiřazování, postupy).
+            </p>
+          </div>
+
+          <div class="space-y-2.5">
+            <div>
+              <label for="all-mode-type-filter" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+                Filtr typu otázek:
+              </label>
+              <select id="all-mode-type-filter" onchange="setQuestionTypeFilter(this.value)"
+                class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white text-xs sm:text-sm font-medium focus:outline-none focus:border-brand-primary cursor-pointer">
+                <option value="all">Všechny otázky</option>
+                <option value="calculations">Počítání (subnetting, masky, IPv6)</option>
+                <option value="exhibit">Obrázky (Refer to the exhibit)</option>
+                <option value="matching">Matchovací otázky (přiřazování)</option>
+                <option value="procedural">Postupové úlohy (EUI-64, ARP, CLI...)</option>
+              </select>
+            </div>
+
+            <button id="btn-start-all" onclick="startAllQuestionsMode()" class="w-full py-3 px-4 rounded-xl bg-brand-primary hover:bg-brand-dark disabled:opacity-40 disabled:pointer-events-none text-white font-semibold text-sm shadow-sm transition cursor-pointer">
+              Spustit procvičování
+            </button>
+          </div>
+        </div>
+
+        <!-- Režim 2: Procvičování po modulech -->
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-sm hover:shadow-md hover:border-emerald-500/50 transition flex flex-col justify-between">
+          <div class="space-y-3">
+            <div class="w-11 h-11 rounded-2xl bg-emerald-500/15 text-emerald-500 flex items-center justify-center">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+            </div>
+            <h2 class="text-lg sm:text-xl font-bold">Procvičování po modulech</h2>
+            <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+              Vyber si konkrétní modul nebo více kapitol z osnovy CCNA 1: ITN 7.02. Otázky i odpovědi se při spuštění vždy náhodně promíchají.
+            </p>
+          </div>
+          <a href="#chapters-section" class="mt-6 block text-center w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm shadow-sm transition">
+            Vybrat modul níže ↓
+          </a>
+        </div>
+
+        <!-- Režim 3: Zkouška nanečisto (Naostro) -->
+        <div class="bg-white dark:bg-slate-900 border-2 border-amber-500/40 rounded-2xl p-5 sm:p-6 shadow-sm hover:shadow-md hover:border-amber-500 transition flex flex-col justify-between relative overflow-hidden">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <div class="w-11 h-11 rounded-2xl bg-amber-500/15 text-amber-500 flex items-center justify-center">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+              </div>
+              <span class="text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-500">Pevný limit</span>
+            </div>
+            <h2 class="text-lg sm:text-xl font-bold">Zkouška nanečisto (Naostro)</h2>
+            <p id="mock-exam-desc" class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+              Náhodný výběr otázek z aktivní sady s pevným časovým limitem. Po vypršení času se test automaticky ukončí.
+            </p>
+          </div>
+          <button id="btn-start-mock" onclick="startMockExamMode()" class="mt-6 w-full py-3 px-4 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-sm shadow-sm transition cursor-pointer">
+            Spustit ostrou zkoušku
+          </button>
+        </div>
+
+        <!-- Režim 4: Tahák / Rychlé vyhledávání -->
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-sm hover:shadow-md hover:border-purple-500/50 transition flex flex-col justify-between">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <div class="w-11 h-11 rounded-2xl bg-purple-500/15 text-purple-500 flex items-center justify-center">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+              </div>
+              <span class="text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded-lg bg-purple-500/15 text-purple-500">Přehled + Hledání</span>
+            </div>
+            <h2 class="text-lg sm:text-xl font-bold">Otázky a správné odpovědi</h2>
+            <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+              Kompletní databáze otázek se správnými odpověďmi, čísly z ITExamAnswers a okamžitým vyhledáváním optimalizovaným i pro mobil.
+            </p>
+          </div>
+          <button onclick="startStudySheetMode()" class="mt-6 w-full py-3 px-4 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-semibold text-sm shadow-sm transition cursor-pointer">
+            Otevít přehled a hledat
+          </button>
+        </div>
+      </div>
+
+      <!-- Výběr kapitol -->
+      <div id="chapters-section" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-8 shadow-sm space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
+          <div>
+            <h2 id="chapters-section-title" class="text-xl font-bold">Moduly a kapitoly (CCNA 1: ITN 7.02)</h2>
+            <p class="text-sm text-slate-500 dark:text-slate-400">Kliknutím na modul spustíš procvičování z aktivní sady otázek.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="startMultiChapterMode()" id="btn-start-selected-chapters" class="hidden px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition cursor-pointer">
+              Procvičit vybrané moduly (<span id="selected-chapters-count">0</span>)
+            </button>
+          </div>
+        </div>
+
+        <div id="chapters-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <!-- Dynamicky generované karty kapitol -->
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. OBRAZOVKA KVÍZU / ZKOUŠKY -->
+    <section id="view-quiz" class="hidden">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- Levý / hlavní sloupec s otázkou -->
+        <div class="lg:col-span-8 space-y-5">
+          <!-- Horní info o otázce -->
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-7 shadow-sm space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200 dark:border-slate-800">
+              <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                <span id="q-number-badge" class="px-2.5 sm:px-3 py-1 rounded-xl bg-brand-primary/15 text-brand-primary font-bold text-xs sm:text-sm">
+                  Otázka 1 z 10
+                </span>
+                <span id="q-source-id-badge" class="px-2.5 py-1 rounded-xl bg-slate-200/90 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-mono font-semibold text-xs" title="Přesné číslo otázky na webu ITExamAnswers">
+                  ITExamAnswers: Final #1
+                </span>
+                <span id="q-topic-badge" class="px-2.5 py-1 rounded-xl bg-slate-100 dark:bg-slate-800/70 text-slate-600 dark:text-slate-300 font-medium text-xs">
+                  Topic 1.1
+                </span>
+              </div>
+              <div class="flex items-center gap-2">
+                <span id="q-type-hint" class="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                  Vyberte jednu správnou odpověď
+                </span>
+                <button id="btn-flag-question" onclick="toggleFlagCurrentQuestion()" title="Označit otázku k pozdějšímu zopakování"
+                  class="px-2.5 py-1 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:border-amber-400 hover:text-amber-500 transition cursor-pointer">
+                  ☆ Označit
+                </button>
+              </div>
+            </div>
+
+            <!-- Text otázky -->
+            <div id="q-text" class="text-base sm:text-lg font-semibold leading-relaxed text-slate-900 dark:text-white whitespace-pre-line">
+              <!-- Text otázky -->
+            </div>
+
+            <!-- Vložený obrázek / schéma / výstup -->
+            <div id="q-exhibit-container" class="hidden rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 p-3 sm:p-4 overflow-x-auto">
+              <div class="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">
+                <div class="flex items-center gap-1.5">
+                  <svg class="w-4 h-4 text-brand-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2"/></svg>
+                  <span>Příloha / Schéma / Výstup</span>
+                </div>
+                <span class="text-[11px] normal-case font-normal text-slate-400">Kliknutím zvětšíte</span>
+              </div>
+              <div id="q-exhibit-content" class="flex justify-center"></div>
+            </div>
+
+            <!-- Možnosti odpovědí -->
+            <div id="q-options-container" class="space-y-3 pt-1">
+              <!-- Dynamické možnosti -->
+            </div>
+
+            <!-- Akční tlačítka pod otázkou -->
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-200 dark:border-slate-800">
+              <button id="btn-prev" onclick="prevQuestion()" class="px-4 py-2.5 rounded-xl bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 disabled:opacity-40 disabled:pointer-events-none text-sm font-semibold transition flex items-center gap-1.5 cursor-pointer">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+                <span>Předchozí</span>
+              </button>
+
+              <div class="flex items-center gap-2.5">
+                <button id="btn-confirm" onclick="confirmAnswer()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 disabled:pointer-events-none text-white text-sm font-bold shadow-sm transition cursor-pointer">
+                  Potvrdit odpověď
+                </button>
+                <button id="btn-next" onclick="nextQuestion()" class="px-4 py-2.5 rounded-xl bg-brand-primary hover:bg-brand-dark text-white text-sm font-semibold shadow-sm transition flex items-center gap-1.5 cursor-pointer">
+                  <span>Další</span>
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Vysvětlení odpovědi (zobrazí se po potvrzení) -->
+          <div id="q-explanation-box" class="hidden rounded-2xl border p-5 sm:p-6 shadow-sm space-y-2 transition-all">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 font-bold text-base" id="q-feedback-header">
+                <!-- Správně / Nesprávně -->
+              </div>
+              <span id="q-explanation-lang-badge" class="text-[11px] font-bold uppercase px-2 py-0.5 rounded bg-slate-200/80 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                CZ
+              </span>
+            </div>
+            <div class="text-xs font-semibold uppercase tracking-wider opacity-75" id="q-explanation-topic"></div>
+            <p id="q-explanation-text" class="text-sm leading-relaxed pt-1 whitespace-pre-line"></p>
+          </div>
+        </div>
+
+        <!-- Pravý sloupec: Navigátor otázek a statistiky -->
+        <aside class="lg:col-span-4 space-y-5">
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4">
+            <div class="flex items-center justify-between">
+              <h3 class="font-bold text-sm uppercase tracking-wider text-slate-500 dark:text-slate-400">Navigátor otázek</h3>
+              <span id="nav-mode-label" class="text-xs font-semibold px-2 py-0.5 rounded-lg bg-brand-primary/15 text-brand-primary">Režim</span>
+            </div>
+
+            <!-- Legenda -->
+            <div class="grid grid-cols-2 gap-2 text-xs text-slate-600 dark:text-slate-400 bg-slate-100 dark:bg-slate-950 p-3 rounded-xl">
+              <div class="flex items-center gap-2"><span class="w-3 h-3 rounded bg-emerald-500 inline-block"></span> Správně (<span id="stat-correct">0</span>)</div>
+              <div class="flex items-center gap-2"><span class="w-3 h-3 rounded bg-rose-500 inline-block"></span> Chybně (<span id="stat-wrong">0</span>)</div>
+              <div class="flex items-center gap-2"><span class="w-3 h-3 rounded bg-amber-400 inline-block"></span> Vybráno (<span id="stat-draft">0</span>)</div>
+              <div class="flex items-center gap-2"><span class="w-3 h-3 rounded bg-slate-300 dark:bg-slate-700 inline-block"></span> Nezodpovězeno (<span id="stat-unanswered">0</span>)</div>
+            </div>
+
+            <!-- Mřížka tlačítek otázek -->
+            <div id="question-nav-grid" class="grid grid-cols-6 sm:grid-cols-8 lg:grid-cols-6 gap-1.5 max-h-80 overflow-y-auto pr-1">
+              <!-- Dynamická tlačítka -->
+            </div>
+
+            <button onclick="finishQuizPrompt()" class="w-full py-2.5 px-4 rounded-xl bg-slate-800 dark:bg-slate-800 hover:bg-rose-600 dark:hover:bg-rose-600 text-white text-xs sm:text-sm font-semibold transition cursor-pointer">
+              Ukončit a vyhodnotit test
+            </button>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- 3. OBRAZOVKA VÝSLEDKŮ -->
+    <section id="view-results" class="hidden space-y-8">
+      <!-- Souhrnná karta výsledku -->
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 sm:p-10 shadow-lg text-center space-y-6">
+        <div id="result-status-badge" class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-sm font-bold">
+          <!-- Úspěšně složeno / Nesloženo -->
+        </div>
+
+        <div class="space-y-2">
+          <h2 class="text-2xl sm:text-4xl font-extrabold">Výsledky vašeho testu</h2>
+          <p id="result-subtitle" class="text-sm sm:text-base text-slate-500 dark:text-slate-400"></p>
+        </div>
+
+        <!-- Procentuální ukazatel a čísla -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 max-w-3xl mx-auto pt-2">
+          <div class="p-4 rounded-2xl bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+            <div id="res-percentage" class="text-3xl sm:text-4xl font-extrabold text-brand-primary">0 %</div>
+            <div class="text-xs text-slate-500 dark:text-slate-400 mt-1">Celková úspěšnost</div>
+          </div>
+          <div class="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/20">
+            <div id="res-correct" class="text-3xl sm:text-4xl font-extrabold text-emerald-500">0</div>
+            <div class="text-xs text-slate-500 dark:text-slate-400 mt-1">Správných odpovědí</div>
+          </div>
+          <div class="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/20">
+            <div id="res-wrong" class="text-3xl sm:text-4xl font-extrabold text-rose-500">0</div>
+            <div class="text-xs text-slate-500 dark:text-slate-400 mt-1">Chybných / neúplných</div>
+          </div>
+          <div class="p-4 rounded-2xl bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+            <div id="res-time" class="text-2xl sm:text-3xl font-extrabold text-slate-700 dark:text-slate-200 pt-1">00:00</div>
+            <div class="text-xs text-slate-500 dark:text-slate-400 mt-1">Strávený čas</div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap justify-center gap-3 pt-4">
+          <button onclick="reviewExam()" class="px-6 py-3 rounded-xl bg-brand-primary hover:bg-brand-dark text-white font-semibold text-sm shadow-sm transition cursor-pointer">
+            Projít si otázky a vysvětlení
+          </button>
+          <button onclick="retryCurrentMode()" class="px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm shadow-sm transition cursor-pointer">
+            Spustit tento režim znovu
+          </button>
+          <button onclick="goHome()" class="px-6 py-3 rounded-xl bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 font-semibold text-sm transition cursor-pointer">
+            Zpět na hlavní výběr
+          </button>
+        </div>
+      </div>
+
+      <!-- Rozpis úspěšnosti podle kapitol -->
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 sm:p-8 shadow-sm space-y-5">
+        <h3 class="text-lg font-bold">Úspěšnost podle modulů</h3>
+        <div id="res-topics-breakdown" class="space-y-4">
+          <!-- Dynamický rozpis po kapitolách -->
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. OBRAZOVKA PŘEHLEDU OTÁZEK A SPRÁVNÝCH ODPOVĚDÍ (KOMPAKTNÍ PRO MOBIL) -->
+    <section id="view-study-sheet" class="hidden space-y-4 sm:space-y-6">
+      <!-- Kompaktní vyhledávací lišta (zpruhlední se při scrollování dolů, vysouvá/zasouvá horní lištu) -->
+      <div id="study-search-bar-container" class="sticky top-[var(--header-offset,56px)] z-20 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border border-slate-200 dark:border-slate-800 rounded-xl sm:rounded-2xl p-2 sm:p-4 shadow-md transition-all duration-200">
+        <!-- Nadpis a popis skryté na mobilu, aby nezabíraly místo nad klávesnicí -->
+        <div id="study-search-header-info" class="hidden sm:flex items-center justify-between gap-2 mb-2.5">
+          <div>
+            <h2 class="text-lg font-bold">Přehled otázek a správných odpovědí</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">
+              Vyhledávání podle textu otázky, odpovědi, tématu nebo čísla na ITExamAnswers (např. #13).
+            </p>
+          </div>
+          <span class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-brand-primary/15 text-brand-primary" id="study-active-pool-label">
+            Sada: 7.02 Final
+          </span>
+        </div>
+
+        <div class="flex items-center gap-1.5 sm:gap-2.5">
+          <!-- Vyhledávací input s integrovaným počítadlem výsledků -->
+          <div class="relative flex-1">
+            <div class="absolute inset-y-0 left-0 pl-2.5 sm:pl-3.5 flex items-center pointer-events-none text-slate-400">
+              <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+            </div>
+            <input
+              type="text"
+              id="study-search-input"
+              oninput="filterStudySheet(this.value)"
+              onfocus="handleStudySearchFocus(true)"
+              onblur="handleStudySearchFocus(false)"
+              onpointerdown="restoreStudySearchBarOpacity()"
+              placeholder="Hledat otázku, odpověď, #ID..."
+              autocomplete="off"
+              class="w-full pl-8 sm:pl-10 pr-24 sm:pr-32 py-1.5 sm:py-2.5 rounded-lg sm:rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-500/30 text-sm transition"
+            />
+            <div class="absolute inset-y-0 right-1.5 flex items-center gap-1">
+              <span class="text-[11px] font-bold px-1.5 py-0.5 rounded bg-purple-500/15 text-purple-600 dark:text-purple-300 pointer-events-none">
+                <span id="study-search-count">0</span>/<span id="study-total-count">0</span>
+              </span>
+              <button
+                type="button"
+                id="btn-clear-search"
+                onclick="clearStudySearch()"
+                title="Vymazat hledání"
+                class="hidden px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 transition cursor-pointer"
+              >
+                ✕
+              </button>
+            </div>
+          </div>
+
+          <!-- Tlačítko pro zajetí / vyjetí horní navigační lišty -->
+          <button
+            type="button"
+            id="btn-toggle-study-header"
+            onclick="toggleStudyHeader()"
+            title="Zajet horní lištu"
+            aria-label="Zajet nebo vyjet horní lištu"
+            class="shrink-0 flex items-center gap-1 px-2.5 sm:px-3 py-1.5 sm:py-2.5 rounded-lg sm:rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs sm:text-sm font-semibold transition cursor-pointer select-none"
+          >
+            <svg id="icon-header-collapse" class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M5 15l7-7 7 7" />
+            </svg>
+            <svg id="icon-header-expand" class="w-4 h-4 shrink-0 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M19 9l-7 7-7-7" />
+            </svg>
+            <span id="label-toggle-study-header" class="hidden sm:inline">Skrýt lištu</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Seznam vyfiltrovaných otázek -->
+      <div id="study-sheet-list" class="space-y-3.5 sm:space-y-4">
+        <!-- Dynamicky generované karty otázek a správných odpovědí -->
+      </div>
+    </section>
+
+  </main>
+
+  <footer id="app-footer" class="border-t border-slate-200 dark:border-slate-800 py-5 text-center text-xs text-slate-500 dark:text-slate-400">
+    CCNA 1: ITN 7.02 (Introduction to Networks) • Interaktivní studijní trenažér
+  </footer>
+
+  <!-- ======================================================================= -->
+  <!-- INICIALIZACE DATABÁZE A NAČTENÍ MODULÁRNÍCH SOUBORŮ S OTÁZKAMI           -->
+  <!-- ======================================================================= -->
+  <script>
+    window.QUIZ_DATA = window.QUIZ_DATA || [];
+    window.EXHIBITS = window.EXHIBITS || {};
+  </script>
+
+  <!-- Datové soubory s otázkami (další bloky přidávej stejným způsobem pod něj) -->
+  <script src="data/blok-final.js"></script>
+  <script src="data/data-practice.js"></script>
+  <!--
+  <script src="data/final-1.js"></script>
+  <script src="data/final-2.js"></script>
+  <script src="data/practice-1.js"></script>
+  -->
+
+  <!-- Hlavní aplikační logika -->
+  <script src="app.js"></script>
+</body>
+</html>
