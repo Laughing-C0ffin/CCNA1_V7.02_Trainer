@@ -24,7 +24,7 @@ const DATASET_META = {
   final: {
     label: "7.02 Final",
     shortLabel: "Final",
-    description: "Otázky přímo ze závěrečného testu (Final Exam). Nahoře v liště můžeš přepnout na cvičné otázky (Practice) nebo kombinaci obou sad."
+    description: "Otázky přímo ze závěrečného testu (Final Exam). Nahoře v liště můžeš přepnout na cvičné otázky (Practice), kombinaci obou sad nebo přidat starší sadu v5+v6."
   },
   practice: {
     label: "7.02 Practice",
@@ -34,7 +34,12 @@ const DATASET_META = {
   combined: {
     label: "7.02 Kombinované",
     shortLabel: "Kombinované",
-    description: "Kompletní databáze spojující obě sady dohromady (7.02 Final + 7.02 Practice)."
+    description: "Kompletní databáze spojující obě aktuální sady dohromady (7.02 Final + 7.02 Practice)."
+  },
+  v5v6: {
+    label: "v5+v6 (starší)",
+    shortLabel: "v5+v6",
+    description: "Starší (outdated) otázky ze verzí CCNA v5 a v6, které se v současných testech 7.02 už zpravidla nevyskytují."
   }
 };
 
@@ -106,7 +111,15 @@ function loadNormalizedQuestions() {
 
   raw.forEach((item, index) => {
     if (!item || typeof item !== "object") return;
-    const source = item.source === "practice" ? "practice" : "final";
+    const rawSrc = String(item.source || "").toLowerCase().trim();
+    let source = "final";
+    if (rawSrc === "practice") {
+      source = "practice";
+    } else if (["v5v6", "v5+v6", "v5", "v6", "legacy", "outdated", "repository"].includes(rawSrc)) {
+      source = "v5v6";
+    }
+
+    const legacyTag = item.legacyVersion || (rawSrc === "v5" ? "v5" : rawSrc === "v6" ? "v6" : "v5+v6");
     const itexamNumber = typeof item.itexamNumber === "number"
       ? item.itexamNumber
       : (typeof item.id === "number" ? item.id : index + 1);
@@ -128,6 +141,7 @@ function loadNormalizedQuestions() {
       ...item,
       id: uid,
       source,
+      legacyTag,
       itexamNumber,
       chapter: Number(item.chapter) || 1,
       extraLeft,
@@ -138,8 +152,9 @@ function loadNormalizedQuestions() {
     });
   });
 
+  const sourceOrder = { final: 0, practice: 1, v5v6: 2 };
   return Array.from(byUid.values()).sort((a, b) => {
-    if (a.source !== b.source) return a.source === "final" ? -1 : 1;
+    if (a.source !== b.source) return (sourceOrder[a.source] ?? 9) - (sourceOrder[b.source] ?? 9);
     return a.itexamNumber - b.itexamNumber;
   });
 }
@@ -164,7 +179,6 @@ const MATCH_BADGE_STYLES = [
 // =========================================================================
 function loadSettings() {
   const defaults = {
-    dataset: "final",              // 'final' | 'practice' | 'combined' (výchozí: final)
     explanationLang: "cs",         // 'cs' | 'en' (výchozí: česky)
     autoAdvanceCorrect: false,     // výchozí: false, aby se zobrazilo vysvětlení
     questionTypeFilter: "all",     // 'all' | 'calculations' | 'exhibit' | 'matching' | 'procedural'
@@ -175,7 +189,6 @@ function loadSettings() {
     if (!raw) return defaults;
     const parsed = JSON.parse(raw);
     return {
-      dataset: ["final", "practice", "combined"].includes(parsed.dataset) ? parsed.dataset : defaults.dataset,
       explanationLang: ["cs", "en"].includes(parsed.explanationLang) ? parsed.explanationLang : defaults.explanationLang,
       autoAdvanceCorrect: Boolean(parsed.autoAdvanceCorrect),
       questionTypeFilter: Object.keys(QUESTION_TYPE_LABELS).includes(parsed.questionTypeFilter) ? parsed.questionTypeFilter : defaults.questionTypeFilter,
@@ -197,6 +210,10 @@ function loadSavedProgress() {
 
 let state = {
   settings: loadSettings(),
+  // Výchozí stav po otevření stránky je vždy pouze 7.02 Final (bez v5+v6)
+  baseDataset: "final",          // 'final' | 'practice' | 'combined' | null (když je aktivní jen v5+v6)
+  includeLegacy: false,          // extra přepínač pro starší otázky v5+v6
+  previousDatasetBeforeStudy: null,
   mode: null, // 'all' | 'chapter' | 'mock' | 'mistakes' | 'flagged' | 'study'
   modeTitle: '',
   retryChapters: null,
@@ -231,13 +248,39 @@ function saveProgressToStorage() {
 }
 
 // =========================================================================
-// POMOCNÉ FUNKCE PRO AKTIVNÍ SADU OTÁZEK (FINAL / PRACTICE / KOMBINOVANÉ)
+// POMOCNÉ FUNKCE PRO AKTIVNÍ SADU OTÁZEK (FINAL / PRACTICE / KOMBINOVANÉ / V5+V6)
 // =========================================================================
-function getPoolQuestions(datasetOverride = null) {
-  const ds = datasetOverride || state.settings.dataset;
-  if (ds === "final") return ALL_QUESTIONS.filter(q => q.source === "final");
-  if (ds === "practice") return ALL_QUESTIONS.filter(q => q.source === "practice");
-  return ALL_QUESTIONS;
+function getPoolQuestions(override = null) {
+  const base = override && "baseDataset" in override ? override.baseDataset : state.baseDataset;
+  const legacy = override && "includeLegacy" in override ? override.includeLegacy : state.includeLegacy;
+
+  return ALL_QUESTIONS.filter(q => {
+    if (q.source === "v5v6") return Boolean(legacy);
+    if (base === "final") return q.source === "final";
+    if (base === "practice") return q.source === "practice";
+    if (base === "combined") return q.source === "final" || q.source === "practice";
+    return false;
+  });
+}
+
+function getActiveDatasetMeta() {
+  const base = state.baseDataset;
+  const legacy = state.includeLegacy;
+
+  if (!base && legacy) {
+    return DATASET_META.v5v6;
+  }
+
+  const baseMeta = DATASET_META[base] || DATASET_META.final;
+  if (!legacy) {
+    return baseMeta;
+  }
+
+  return {
+    label: `${baseMeta.label} + v5+v6`,
+    shortLabel: `${baseMeta.shortLabel} + v5+v6`,
+    description: `${baseMeta.description} Navíc jsou zapnuté i starší otázky ze sad v5 a v6 (kliknutím na aktivní tlačítko ${baseMeta.label} můžeš zobrazit pouze v5+v6).`
+  };
 }
 
 function filterByQuestionCategory(list, category) {
@@ -253,6 +296,9 @@ function getExplanationText(q) {
 }
 
 function formatItExamBadge(q) {
+  if (q.source === "v5v6") {
+    return `ITExamAnswers: ${q.legacyTag || "v5+v6"} #${q.itexamNumber}`;
+  }
   const srcName = q.source === "practice" ? "Practice" : "Final";
   return `ITExamAnswers: ${srcName} #${q.itexamNumber}`;
 }
@@ -268,33 +314,67 @@ function getMatchingLeftItems(q) {
 }
 
 // =========================================================================
-// PŘEPÍNÁNÍ SADY OTÁZEK (7.02 FINAL / 7.02 PRACTICE / 7.02 KOMBINOVANÉ)
+// PŘEPÍNÁNÍ SADY OTÁZEK (7.02 FINAL / PRACTICE / KOMBINOVANÉ + EXTRA V5+V6)
 // =========================================================================
-function requestDatasetChange(newDataset) {
-  if (!DATASET_META[newDataset] || state.settings.dataset === newDataset) return;
+function requestDatasetChange(newBaseDataset) {
+  if (!["final", "practice", "combined"].includes(newBaseDataset)) return;
 
+  // Pokud je zapnuté + v5+v6 a uživatel klikne na již aktivní 7.02 sadu, nechá aktivní pouze v5+v6
+  const nextBase = (state.baseDataset === newBaseDataset && state.includeLegacy)
+    ? null
+    : newBaseDataset;
+
+  if (nextBase === state.baseDataset) return;
+
+  const targetMeta = nextBase ? DATASET_META[nextBase].label : DATASET_META.v5v6.label;
   const quizVisible = !document.getElementById('view-quiz').classList.contains('hidden');
   if (quizVisible && !state.isFinished) {
     openModal(
-      `Přepnout na ${DATASET_META[newDataset].label}?`,
+      `Přepnout na ${targetMeta}?`,
       'Změnou sady otázek ukončíte rozpracovaný test a vrátíte se do hlavního menu s novou sadou otázek.',
       () => {
         closeModal();
-        applyDatasetChange(newDataset);
+        applyDatasetSelection(nextBase, state.includeLegacy);
         goHome();
       }
     );
     return;
   }
 
-  applyDatasetChange(newDataset);
+  applyDatasetSelection(nextBase, state.includeLegacy);
 }
 
-function applyDatasetChange(newDataset) {
-  state.settings.dataset = newDataset;
+function requestLegacyDatasetToggle() {
+  const nextLegacy = !state.includeLegacy;
+  const nextBase = (!nextLegacy && !state.baseDataset) ? "final" : state.baseDataset;
+
+  const targetLabel = nextLegacy
+    ? (nextBase ? `${DATASET_META[nextBase].label} + v5+v6` : DATASET_META.v5v6.label)
+    : DATASET_META[nextBase].label;
+
+  const quizVisible = !document.getElementById('view-quiz').classList.contains('hidden');
+  if (quizVisible && !state.isFinished) {
+    openModal(
+      `Přepnout na ${targetLabel}?`,
+      'Změnou sady otázek ukončíte rozpracovaný test a vrátíte se do hlavního menu s novou sadou otázek.',
+      () => {
+        closeModal();
+        applyDatasetSelection(nextBase, nextLegacy);
+        goHome();
+      }
+    );
+    return;
+  }
+
+  applyDatasetSelection(nextBase, nextLegacy);
+}
+
+function applyDatasetSelection(newBaseDataset, newIncludeLegacy) {
+  state.baseDataset = newBaseDataset;
+  state.includeLegacy = Boolean(newIncludeLegacy);
   state.selectedChapters.clear();
   document.getElementById('btn-start-selected-chapters').classList.add('hidden');
-  saveSettingsToStorage();
+
   updateDatasetUI();
   updateHomeProgressSummary();
   renderChaptersGrid();
@@ -306,17 +386,34 @@ function applyDatasetChange(newDataset) {
   }
 }
 
+function enableLegacyInSearch() {
+  state.includeLegacy = true;
+  updateDatasetUI();
+  const searchInput = document.getElementById('study-search-input');
+  renderStudySheet(searchInput ? searchInput.value : '');
+}
+
 function updateDatasetUI() {
-  const ds = state.settings.dataset;
-  const meta = DATASET_META[ds];
+  const meta = getActiveDatasetMeta();
 
   document.querySelectorAll('.dataset-btn').forEach(btn => {
-    if (btn.dataset.dataset === ds) {
+    if (btn.dataset.dataset === state.baseDataset) {
       btn.classList.add('active');
     } else {
       btn.classList.remove('active');
     }
   });
+
+  const legacyBtn = document.getElementById('btn-dataset-legacy');
+  if (legacyBtn) {
+    if (state.includeLegacy) {
+      legacyBtn.classList.add('active');
+      legacyBtn.setAttribute('aria-pressed', 'true');
+    } else {
+      legacyBtn.classList.remove('active');
+      legacyBtn.setAttribute('aria-pressed', 'false');
+    }
+  }
 
   document.getElementById('hero-active-dataset-name').textContent = meta.label;
   document.getElementById('hero-active-dataset-desc').textContent = meta.description;
@@ -638,6 +735,11 @@ function init() {
     }
   } catch (_) {}
 
+  // Základní stav po otevření stránky je vždy pouze 7.02 Final
+  state.baseDataset = "final";
+  state.includeLegacy = false;
+  state.previousDatasetBeforeStudy = null;
+
   applyAppConfig();
   configureStudySearchInput();
 
@@ -783,7 +885,7 @@ function startAllQuestionsMode() {
   const pool = filterByQuestionCategory(getPoolQuestions(), state.settings.questionTypeFilter);
   if (pool.length === 0) return;
   state.retryChapters = null;
-  const dsLabel = DATASET_META[state.settings.dataset].label;
+  const dsLabel = getActiveDatasetMeta().label;
   const typeLabel = QUESTION_TYPE_LABELS[state.settings.questionTypeFilter];
   const prepared = prepareTestQuestions(pool);
   launchQuiz('all', `${dsLabel} • ${typeLabel}`, prepared, false);
@@ -812,7 +914,7 @@ function startMockExamMode() {
   const pool = getPoolQuestions();
   if (pool.length === 0) return;
   state.retryChapters = null;
-  const dsLabel = DATASET_META[state.settings.dataset].label;
+  const dsLabel = getActiveDatasetMeta().label;
   const prepared = prepareTestQuestions(pool, APP_CONFIG.mockExamQuestions);
   launchQuiz('mock', `Zkouška nanečisto (${dsLabel})`, prepared, true);
 }
@@ -892,6 +994,16 @@ window.addEventListener('scroll', updateStudySearchBarScrollOpacity, { passive: 
 
 function startStudySheetMode() {
   clearInterval(state.timerInterval);
+
+  // Uložíme sadu zvolenou v menu před otevřením vyhledávání a přepneme na 7.02 Kombinované
+  state.previousDatasetBeforeStudy = {
+    baseDataset: state.baseDataset,
+    includeLegacy: state.includeLegacy
+  };
+  state.baseDataset = "combined";
+  state.includeLegacy = false;
+  updateDatasetUI();
+
   state.mode = 'study';
   state.modeTitle = 'Přehled otázek a správných odpovědí';
   setStudyHeaderCollapsed(false);
@@ -1002,7 +1114,9 @@ function renderStudySheet(query) {
     if (!normalizedQuery) return true;
 
     const chapterLabel = CHAPTER_NAMES[q.chapter] || `Modul ${q.chapter}`;
-    const srcLabel = q.source === "practice" ? "practice" : "final";
+    const srcLabel = q.source === "v5v6"
+      ? `v5 v6 v5+v6 ${q.legacyTag || "v5+v6"} repository outdated starší starsi`
+      : (q.source === "practice" ? "practice" : "final");
     const qNumStr = `#${q.itexamNumber} otazka ${q.itexamNumber} id ${q.itexamNumber} ${srcLabel} ${srcLabel} #${q.itexamNumber}`;
     const topicStr = `${q.topic || ''} modul ${q.chapter} ${chapterLabel}`.toLowerCase();
     const questionStr = q.question.toLowerCase();
@@ -1012,7 +1126,8 @@ function renderStudySheet(query) {
       answersStr = q.correct.map(cIdx => q.options[cIdx]).join(' ').toLowerCase();
     } else if (q.type === 'matching') {
       const extraLeftStr = Array.isArray(q.extraLeft) ? q.extraLeft.join(' ') : '';
-      answersStr = `${q.pairs.map(p => `${p.left} ${p.right}`).join(' ')} ${extraLeftStr}`.toLowerCase();
+      const extraChoicesStr = Array.isArray(q.extraChoices) ? q.extraChoices.join(' ') : '';
+      answersStr = `${q.pairs.map(p => `${p.left} ${p.right}`).join(' ')} ${extraLeftStr} ${extraChoicesStr}`.toLowerCase();
     }
 
     return (
@@ -1026,12 +1141,21 @@ function renderStudySheet(query) {
   document.getElementById('study-search-count').textContent = filtered.length;
 
   if (filtered.length === 0) {
+    const legacyButtonHtml = !state.includeLegacy
+      ? `<button type="button" onclick="enableLegacyInSearch()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs sm:text-sm font-bold shadow-xs transition cursor-pointer">
+           Hledat ve starších v5 a v6 otázkách
+         </button>`
+      : '';
+
     listEl.innerHTML = `
       <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 text-center space-y-3">
         <div class="text-slate-400 text-sm sm:text-base font-semibold">Žádná otázka neodpovídá hledanému výrazu „${escapeHtml(query)}“.</div>
-        <button onclick="clearStudySearch()" class="px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs sm:text-sm font-semibold transition cursor-pointer">
-          Vymazat vyhledávání
-        </button>
+        <div class="flex flex-wrap items-center justify-center gap-2.5">
+          ${legacyButtonHtml}
+          <button type="button" onclick="clearStudySearch()" class="px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs sm:text-sm font-semibold transition cursor-pointer">
+            Vymazat vyhledávání
+          </button>
+        </div>
       </div>
     `;
     return;
@@ -1099,6 +1223,17 @@ function renderStudySheet(query) {
                 </div>
               </div>
             `).join('') : ''}
+            ${Array.isArray(q.extraChoices) && q.extraChoices.length > 0 ? q.extraChoices.map(extraChoice => `
+              <div class="grid grid-cols-2 gap-1.5 items-stretch opacity-75">
+                <div class="flex items-center px-2.5 py-1.5 rounded-lg border border-dashed border-slate-200 dark:border-slate-800 text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 italic leading-snug">
+                  — nepřiřazuje se
+                </div>
+                <div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800/50 border border-dashed border-slate-300 dark:border-slate-700 text-xs sm:text-sm font-medium leading-snug min-w-0">
+                  <span class="px-1.5 py-0.5 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 font-bold text-[10px] shrink-0">Nepoužito</span>
+                  <span class="break-words">${highlightMatch(extraChoice, query)}</span>
+                </div>
+              </div>
+            `).join('') : ''}
           </div>
         </div>
       `;
@@ -1109,9 +1244,12 @@ function renderStudySheet(query) {
       ? `<div class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 bg-slate-50 dark:bg-slate-950/70 border border-slate-200/70 dark:border-slate-800 rounded-xl p-2.5 leading-relaxed whitespace-pre-line"><span class="font-semibold text-slate-700 dark:text-slate-300">Vysvětlení (${langLabel}):</span> ${escapeHtml(expText.trim())}</div>`
       : '';
 
-    const srcBadgeColor = q.source === "practice"
-      ? "bg-amber-500/15 text-amber-600 dark:text-amber-400"
-      : "bg-brand-primary/15 text-brand-primary";
+    let srcBadgeColor = "bg-brand-primary/15 text-brand-primary";
+    if (q.source === "practice") {
+      srcBadgeColor = "bg-amber-500/15 text-amber-600 dark:text-amber-400";
+    } else if (q.source === "v5v6") {
+      srcBadgeColor = "bg-orange-500/15 text-orange-600 dark:text-orange-400 border border-orange-500/30";
+    }
 
     card.innerHTML = `
       <div class="flex flex-wrap items-center justify-between gap-1.5 pb-1.5 border-b border-slate-100 dark:border-slate-800/80">
@@ -1963,6 +2101,18 @@ function goHome() {
   document.getElementById('header-exam-controls').classList.add('hidden');
   document.getElementById('btn-home-top').classList.add('hidden');
   document.getElementById('view-home').classList.remove('hidden');
+
+  // Pokud jsme se vrátili z vyhledávání (Taháku), obnovíme sadu zvolenou předtím v menu
+  if (state.previousDatasetBeforeStudy) {
+    state.baseDataset = state.previousDatasetBeforeStudy.baseDataset;
+    state.includeLegacy = state.previousDatasetBeforeStudy.includeLegacy;
+    state.previousDatasetBeforeStudy = null;
+    state.selectedChapters.clear();
+    document.getElementById('btn-start-selected-chapters').classList.add('hidden');
+    updateDatasetUI();
+  }
+
+  state.mode = null;
   updateHeaderOffsetVar();
   updateHomeProgressSummary();
   renderChaptersGrid();

@@ -39,6 +39,25 @@
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
 }
 
+/* Extra přepínací tlačítko pro starší otázky v5+v6 v hlavičce */
+.dataset-legacy-btn {
+  color: rgb(180 83 9);
+  border: 1px dashed rgba(217, 119, 6, 0.45);
+}
+.dark .dataset-legacy-btn {
+  color: rgb(251 191 36);
+  border: 1px dashed rgba(251, 191, 36, 0.4);
+}
+.dataset-legacy-btn:hover {
+  background-color: rgba(245, 158, 11, 0.15);
+}
+.dataset-legacy-btn.active {
+  background-color: #d97706;
+  border: 1px solid #d97706;
+  color: #ffffff !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+}
+
 /* Zajetí (skrytí) horní navigační lišty v režimu vyhledávání otázek */
 body.study-header-collapsed #main-header {
   margin-top: calc(-1 * var(--header-natural-height, 64px));
