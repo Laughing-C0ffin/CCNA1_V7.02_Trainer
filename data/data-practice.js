@@ -104,7 +104,9 @@ window.QUIZ_DATA.push(
         "right": "kernel"
       }
     ],
-    "extraChoices": [],
+    "extraChoices": [
+      "Telnet"
+    ],
     "explanation_cs": "Jádro (kernel) komunikuje přímo s hardwarem, shell tvoří rozhraní mezi uživatelem/aplikacemi a jádrem, CLI umožňuje ovládání zadáváním textových příkazů a GUI pomocí grafických prvků.",
     "explanation_en": "The kernel interacts directly with hardware, the shell interfaces with users and applications, CLI uses typed commands, and GUI uses graphical point-and-click interaction."
   },
@@ -297,7 +299,9 @@ window.QUIZ_DATA.push(
         "right": "R1#"
       }
     ],
-    "extraChoices": [],
+    "extraChoices": [
+      "R1(config-router)#"
+    ],
     "explanation_cs": "enable se zadává v uživatelském režimu (R1>), copy running-config startup-config v privilegovaném režimu (R1#), service password-encryption v globální konfiguraci (R1(config)#), ip address v konfiguraci rozhraní (R1(config-if)#) a login v konfiguraci linky (R1(config-line)#).",
     "explanation_en": "enable is entered at R1>, copy running-config startup-config at R1#, service password-encryption at R1(config)#, ip address at R1(config-if)#, and login at R1(config-line)#."
   },
@@ -650,7 +654,13 @@ window.QUIZ_DATA.push(
         "right": "192.168.10.32"
       }
     ],
-    "extraChoices": [],
+    "extraChoices": [
+      "192.168.10.95",
+      "192.168.10.47",
+      "192.168.10.48",
+      "192.168.10.0",
+      "192.168.10.255"
+    ],
     "explanation_cs": "Subnet 1 (.77/28, blok 16): síť 192.168.10.64, broadcast 192.168.10.79. Subnet 2 (.17/30, blok 4): síť 192.168.10.16, broadcast 192.168.10.19. Subnet 3 (.35/29, blok 8): síť 192.168.10.32, broadcast 192.168.10.39.",
     "explanation_en": "Subnet 1 (.77/28, block 16): network .64, broadcast .79. Subnet 2 (.17/30, block 4): network .16, broadcast .19. Subnet 3 (.35/29, block 8): network .32, broadcast .39."
   },
@@ -1149,7 +1159,9 @@ window.QUIZ_DATA.push(
         "right": "This type of copper media is used in industrial or similar environments where there is a lot of interference."
       }
     ],
-    "extraChoices": [],
+    "extraChoices": [
+      "This type of media is used in wired office environments."
+    ],
     "explanation_cs": "Bezdrátová média (wireless) poskytují největší mobilitu, koaxiální kabel (coaxial) se používá u kabelového internetu/TV, optické vlákno (optical fiber) pro vysoké rychlosti na dlouhé vzdálenosti a stíněná kroucená dvojlinka (STP) v průmyslovém prostředí se silným rušením.",
     "explanation_en": "Wireless provides the highest mobility, coaxial connects cable/TV premises, optical fiber delivers high speeds over long distances, and STP protects against heavy interference in industrial environments."
   }

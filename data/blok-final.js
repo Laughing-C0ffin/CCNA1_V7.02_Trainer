@@ -1,5 +1,5 @@
 // =========================================================================
-// DATOVÝ BLOK 1 – CCNA 1: ITN 7.02 (Final Exam: Otázky 1–50)
+// DATOVÝ BLOK 1 – CCNA 1: ITN 7.02 (Final Exam: Otázky 1–170 ... i other case otázky)
 // =========================================================================
 window.QUIZ_DATA = window.QUIZ_DATA || [];
 window.EXHIBITS = window.EXHIBITS || {};
@@ -3700,5 +3700,212 @@ window.QUIZ_DATA.push(
     ],
     "explanation_cs": "172.19.20.5 je privátní adresa (rozsah 172.16.0.0/12), 127.0.0.1 je adresa zpětné smyčky (loopback 127.0.0.0/8), 240.2.6.255 patří do experimentálního rozsahu (240.0.0.0–255.255.255.254), 192.0.2.123 je adresa TEST-NET (192.0.2.0/24) a 169.254.1.5 je adresa link-local (APIPA 169.254.0.0/16). Veřejná adresa 64.102.90.23 zůstává nepoužita.",
     "explanation_en": "172.19.20.5 is a private address (172.16.0.0/12), 127.0.0.1 is a loopback address (127.0.0.0/8), 240.2.6.255 is an experimental address (240.0.0.0–255.255.255.254), 192.0.2.123 is a TEST-NET address (192.0.2.0/24), and 169.254.1.5 is a link-local address (169.254.0.0/16). The public address 64.102.90.23 is not used."
+  },
+  {
+    "id": "final-162",
+    "source": "final",
+    "itexamNumber": 162,
+    "chapter": 6,
+    "topic": "Topic 6.1.2",
+    "categories": [],
+    "type": "multiple",
+    "question": "Which two functions are performed at the LLC sublayer of the OSI Data Link Layer to facilitate Ethernet communication? (Choose two.)",
+    "options": [
+      "responsible for internal structure of Ethernet frame",
+      "applies source and destination MAC addresses to Ethernet frame",
+      "handles communication between upper layer networking software and Ethernet NIC hardware",
+      "adds Ethernet control information to network protocol data",
+      "implements trailer with frame check sequence for error detection"
+    ],
+    "correct": [
+      2,
+      3
+    ],
+    "explanation_cs": "Podvrstva LLC (Logical Link Control) zajišťuje komunikaci mezi síťovým softwarem vyšších vrstev a hardwarem síťové karty (NIC) a přidává k datům síťového protokolu řídicí informace (identifikaci protokolu 3. vrstvy). Strukturu rámce, MAC adresy i kontrolní součet FCS řeší podvrstva MAC.",
+    "explanation_en": "The Logical Link Control (LLC) sublayer handles communication between upper-layer networking software and Ethernet NIC hardware and adds Ethernet control information to network protocol data, whereas framing structure, MAC addressing, and FCS error checking belong to the MAC sublayer."
+  },
+  {
+    "id": "final-163",
+    "source": "final",
+    "itexamNumber": 163,
+    "chapter": 6,
+    "topic": "Topic 6.1.2",
+    "categories": [],
+    "type": "multiple",
+    "question": "Which two functions are performed at the LLC sublayer of the OSI Data Link Layer to facilitate Ethernet communication? (Choose two.)",
+    "options": [
+      "integrates Layer 2 flows between 10 Gigabit Ethernet over fiber and 1 Gigabit Ethernet over copper",
+      "places information in the Ethernet frame that identifies which network layer protocol is being encapsulated by the frame",
+      "implements CSMA/CD over legacy shared half-duplex media",
+      "adds Ethernet control information to network protocol data",
+      "applies source and destination MAC addresses to Ethernet frame"
+    ],
+    "correct": [
+      1,
+      3
+    ],
+    "explanation_cs": "Podvrstva LLC přidává k datům ze síťové vrstvy řídicí informace a vkládá do rámce identifikátor zapouzdřeného protokolu 3. vrstvy (např. IPv4 nebo IPv6). MAC adresování a řízení přístupu k médiu (CSMA/CD) spadají pod podvrstvu MAC.",
+    "explanation_en": "The LLC sublayer places information in the frame identifying which network layer protocol is encapsulated and adds control information to network protocol data, while MAC addressing and CSMA/CD are handled by the MAC sublayer."
+  },
+  {
+    "id": "final-164",
+    "source": "final",
+    "itexamNumber": 164,
+    "chapter": 6,
+    "topic": "Topic 6.1.2",
+    "categories": [],
+    "type": "multiple",
+    "question": "Which two functions are performed at the LLC sublayer of the OSI Data Link Layer to facilitate Ethernet communication? (Choose two.)",
+    "options": [
+      "enables IPv4 and IPv6 to utilize the same physical medium",
+      "adds Ethernet control information to network protocol data",
+      "applies source and destination MAC addresses to Ethernet frame",
+      "responsible for the internal structure of Ethernet frame",
+      "implements trailer with frame check sequence for error detection"
+    ],
+    "correct": [
+      0,
+      1
+    ],
+    "explanation_cs": "Podvrstva LLC doplňuje k datům síťové vrstvy řídicí informace (identifikaci protokolu 3. vrstvy), čímž umožňuje protokolům IPv4 a IPv6 sdílet stejné fyzické médium. Struktura rámce, MAC adresy i FCS patří do podvrstvy MAC.",
+    "explanation_en": "By adding control and protocol-identification information to network protocol data, the LLC sublayer enables multiple Layer 3 protocols such as IPv4 and IPv6 to share the same physical medium."
+  },
+  {
+    "id": "final-165",
+    "source": "final",
+    "itexamNumber": 165,
+    "chapter": 6,
+    "topic": "Topic 6.1.2",
+    "categories": [],
+    "type": "multiple",
+    "question": "Which two functions are performed at the LLC sublayer of the OSI Data Link Layer to facilitate Ethernet communication? (Choose two.)",
+    "options": [
+      "enables IPv4 and IPv6 to utilize the same physical medium",
+      "applies source and destination MAC addresses to Ethernet frame",
+      "integrates Layer 2 flows between 10 Gigabit Ethernet over fiber and 1 Gigabit Ethernet over copper",
+      "handles communication between upper layer networking software and Ethernet NIC hardware",
+      "responsible for internal structure of Ethernet frame"
+    ],
+    "correct": [
+      0,
+      3
+    ],
+    "explanation_cs": "Podvrstva LLC zprostředkovává komunikaci mezi síťovým softwarem vyšších vrstev a hardwarem síťové karty (NIC) a díky identifikaci protokolu 3. vrstvy umožňuje IPv4 a IPv6 využívat stejné fyzické médium.",
+    "explanation_en": "The LLC sublayer handles communication between upper-layer networking software and NIC hardware and enables IPv4 and IPv6 to utilize the same physical medium."
+  },
+  {
+    "id": "final-166",
+    "source": "final",
+    "itexamNumber": 166,
+    "chapter": 6,
+    "topic": "Topic 6.1.2",
+    "categories": [],
+    "type": "multiple",
+    "question": "Which two functions are performed at the MAC sublayer of the OSI Data Link Layer to facilitate Ethernet communication? (Choose two.)",
+    "options": [
+      "places information in the Ethernet frame that identifies which network layer protocol is being encapsulated by the frame",
+      "adds Ethernet control information to network protocol data",
+      "responsible for internal structure of Ethernet frame",
+      "enables IPv4 and IPv6 to utilize the same physical medium",
+      "implements trailer with frame check sequence for error detection"
+    ],
+    "correct": [
+      2,
+      4
+    ],
+    "explanation_cs": "Podvrstva MAC (Media Access Control) zodpovídá za vnitřní strukturu ethernetového rámce a za detekci chyb pomocí závěru (traileru) obsahujícího kontrolní součet FCS. Zbývající tři možnosti jsou funkce horní podvrstvy LLC.",
+    "explanation_en": "The MAC sublayer defines the internal structure of the Ethernet frame and implements the trailer containing the Frame Check Sequence (FCS) for error detection, whereas the other options describe LLC sublayer functions."
+  },
+  {
+    "id": "final-167",
+    "source": "final",
+    "itexamNumber": 167,
+    "chapter": 6,
+    "topic": "Topic 6.1.2",
+    "categories": [],
+    "type": "multiple",
+    "question": "Which two functions are performed at the MAC sublayer of the OSI Data Link Layer to facilitate Ethernet communication? (Choose two.)",
+    "options": [
+      "integrates Layer 2 flows between 10 Gigabit Ethernet over fiber and 1 Gigabit Ethernet over copper",
+      "enables IPv4 and IPv6 to utilize the same physical medium",
+      "handles communication between upper layer networking software and Ethernet NIC hardware",
+      "adds Ethernet control information to network protocol data",
+      "implements CSMA/CD over legacy shared half-duplex media"
+    ],
+    "correct": [
+      0,
+      4
+    ],
+    "explanation_cs": "Podvrstva MAC řídí přístup k přenosovému médiu (včetně metody CSMA/CD na starších sdílených poloduplexních sítích) a propojuje komunikaci na 2. vrstvě napříč různými fyzickými médii (např. optikou a metalikou). Ostatní tři možnosti patří podvrstvě LLC.",
+    "explanation_en": "The MAC sublayer manages media access control (including CSMA/CD on legacy shared half-duplex media) and integrates Layer 2 flows across different physical media such as fiber and copper, whereas the remaining three choices belong to the LLC sublayer."
+  },
+  {
+    "id": "final-168",
+    "source": "final",
+    "itexamNumber": 168,
+    "chapter": 6,
+    "topic": "Topic 6.1.2",
+    "categories": [],
+    "type": "multiple",
+    "question": "Which two functions are performed at the MAC sublayer of the OSI Data Link Layer to facilitate Ethernet communication? (Choose two.)",
+    "options": [
+      "applies delimiting of Ethernet frame fields to synchronize communication between nodes",
+      "places information in the Ethernet frame that identifies which network layer protocol is being encapsulated by the frame",
+      "adds Ethernet control information to network protocol data",
+      "implements trailer with frame check sequence for error detection",
+      "handles communication between upper layer networking software and Ethernet NIC hardware"
+    ],
+    "correct": [
+      0,
+      3
+    ],
+    "explanation_cs": "Podvrstva MAC zajišťuje vymezení polí ethernetového rámce (frame delimiting) pro synchronizaci uzlů a připojuje závěr s kontrolním součtem FCS pro detekci přenosových chyb. Ostatní možnosti jsou funkce podvrstvy LLC.",
+    "explanation_en": "The MAC sublayer performs frame field delimiting to synchronize communication between nodes and appends a trailer with the Frame Check Sequence (FCS) for error detection."
+  },
+  {
+    "id": "final-169",
+    "source": "final",
+    "itexamNumber": 169,
+    "chapter": 6,
+    "topic": "Topic 6.1.2",
+    "categories": [],
+    "type": "multiple",
+    "question": "Which two functions are performed at the MAC sublayer of the OSI Data Link Layer to facilitate Ethernet communication? (Choose two.)",
+    "options": [
+      "applies delimiting of Ethernet frame fields to synchronize communication between nodes",
+      "applies source and destination MAC addresses to Ethernet frame",
+      "places information in the Ethernet frame that identifies which network layer protocol is being encapsulated by the frame",
+      "handles communication between upper layer networking software and Ethernet NIC hardware",
+      "adds Ethernet control information to network protocol data"
+    ],
+    "correct": [
+      0,
+      1
+    ],
+    "explanation_cs": "Podvrstva MAC zajišťuje vymezení polí ethernetového rámce (frame delimiting) a vkládá do rámce zdrojovou a cílovou fyzickou MAC adresu. Zbývající tři možnosti popisují horní podvrstvu LLC.",
+    "explanation_en": "The MAC sublayer delimits Ethernet frame fields to synchronize node communication and applies source and destination MAC addresses to the frame, while the remaining three options are LLC sublayer functions."
+  },
+  {
+    "id": "final-170",
+    "source": "final",
+    "itexamNumber": 170,
+    "chapter": 8,
+    "topic": "Topic 8.5.6",
+    "categories": [],
+    "type": "multiple",
+    "question": "Which two statements describe features of an IPv4 routing table on a router? (Choose two.)",
+    "options": [
+      "The netstat -r command can be used to display the routing table of a router.",
+      "The routing table stores information about routes derived from the active router interfaces.",
+      "The routing table lists the MAC addresses of each active interface.",
+      "Directly connected interfaces will have two route source codes in the routing table: C and S.",
+      "If a default static route is configured in the router, an entry will be included in the routing table with source code S."
+    ],
+    "correct": [
+      1,
+      4
+    ],
+    "explanation_cs": "Směrovací tabulka routeru uchovává informace o přímo připojených sítích z aktivních rozhraní (kódy C a L) a při konfiguraci výchozí statické cesty obsahuje záznam označený kódem S (resp. S*). Příkaz netstat -r se používá na koncových stanicích (Windows/Linux), nikoli na routeru Cisco.",
+    "explanation_en": "A router's IPv4 routing table stores routes derived from active directly connected interfaces and includes an entry with source code S when a default static route is configured."
   }
 );
